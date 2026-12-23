@@ -31,3 +31,5 @@ cmake --install build --config Release --prefix install
 ```
 
 Готовый портативный набор: `install/afroralauncher.exe`; положите рядом пустой `portable.txt`, чтобы хранить данные в папке лаунчера.
+
+Примечания для сборки на Windows: Java-библиотеки собираются с `-source 7`, поэтому `javac` нужен JDK 8 (не 21); `vcpkg` требует `rc.exe`/`mt.exe` из Windows SDK — путь к ним прописан в `cmake/vcpkg-triplets/x64-windows.cmake` под SDK 10.0.26100.0.

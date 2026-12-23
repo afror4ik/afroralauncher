@@ -17,3 +17,7 @@ if(DEFINED ENV{DEBUG_ADDRESS_SANITIZER})
     set(VCPKG_C_FLAGS ${ASAN_FLAGS})
     set(VCPKG_CXX_FLAGS ${ASAN_FLAGS})
 endif()
+
+# local build: SDK tools are not on vcpkg's sanitized PATH
+set(CMAKE_RC_COMPILER "C:/Program Files (x86)/Windows Kits/10/bin/10.0.26100.0/x64/rc.exe" CACHE FILEPATH "" FORCE)
+set(CMAKE_MT "C:/Program Files (x86)/Windows Kits/10/bin/10.0.26100.0/x64/mt.exe" CACHE FILEPATH "" FORCE)
