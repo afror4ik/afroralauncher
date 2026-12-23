@@ -655,7 +655,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Provide a fallback for migration from PolyMC
         m_settings.reset(
-            new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "elyprismlauncher.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+            new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "pineconemc.cfg", "elyprismlauncher.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
