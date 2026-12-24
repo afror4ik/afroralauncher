@@ -33,9 +33,16 @@ class ListViewDelegate : public QStyledItemDelegate {
     void setEditorData(QWidget* editor, const QModelIndex& index) const override;
     void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
 
+    void setModrinthMode(bool enabled) { m_modrinth = enabled; }
+    bool modrinthMode() const { return m_modrinth; }
+    static QRect playPillRect(const QRect& cardRect);
+
    signals:
     void textChanged(QString before, QString after) const;
 
    private slots:
     void editingDone();
+
+   private:
+    bool m_modrinth = false;
 };

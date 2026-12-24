@@ -33,6 +33,7 @@
  *      limitations under the License.
  */
 
+#include "InstanceDelegate.h"
 #include "InstanceView.h"
 
 #include <QAccessible>
@@ -53,6 +54,7 @@
 #include "ui/themes/ThemeManager.h"
 
 #include <Application.h>
+#include <BaseInstance.h>
 #include <InstanceList.h>
 
 InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
@@ -361,6 +363,19 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
     QPoint geometryPos = event->pos() + offset();
     QPersistentModelIndex index = indexAt(visualPos);
 
+    if (event->button() == Qt::LeftButton && index.isValid()) {
+        auto* delegate = qobject_cast<ListViewDelegate*>(itemDelegate());
+        if (delegate && delegate->modrinthMode() && ListViewDelegate::playPillRect(visualRect(index)).contains(visualPos)) {
+            auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
+            if (instance && instance->canLaunch()) {
+                emit playRequested(index);
+            }
+            event->accept();
+            setState(NoState);
+            return;
+        }
+    }
+
     VisualGroup::HitResults hitResult;
 
     if (event->button() == Qt::LeftButton && m_pressedCategory != nullptr && m_pressedCategory == categoryAt(geometryPos, hitResult)) {
@@ -440,6 +455,23 @@ void InstanceView::setPaintCat(bool visible)
         m_cat = new CatPainter(APPLICATION->themeManager()->getCatPack(), this);
         connect(m_cat, &CatPainter::updateFrame, this, [this] { viewport()->update(); });
     }
+}
+
+void InstanceView::setModrinthMode(bool enabled)
+{
+    if (m_modrinth == enabled)
+        return;
+    m_modrinth = enabled;
+    m_itemWidth = enabled ? 330 : 100;
+    m_spacing = enabled ? 12 : 5;
+    m_leftMargin = enabled ? 18 : 5;
+    m_rightMargin = enabled ? 18 : 5;
+    m_bottomMargin = enabled ? 18 : 5;
+    m_categoryMargin = enabled ? 12 : 5;
+    m_currentCursorColumn = -1;
+    m_currentItemsPerRow = qMax(1, calculateItemsPerRow());
+    updateGeometries();
+    viewport()->update();
 }
 
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
@@ -710,8 +742,8 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
     initViewItemOption(&option);
 
     QRect out;
-    out.setTop(cat->verticalPosition() + cat->headerHeight() + 5 + cat->rowTopOf(index));
-    out.setLeft(m_spacing + x * (itemWidth() + m_spacing));
+    out.setTop(cat->verticalPosition() + cat->headerHeight() + m_spacing + cat->rowTopOf(index));
+    out.setLeft(m_leftMargin + x * (itemWidth() + m_spacing));
     out.setSize(itemDelegate()->sizeHint(option, index));
     m_geometryCache.insert(row, new QRect(out));
     return out;

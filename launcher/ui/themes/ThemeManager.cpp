@@ -21,6 +21,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QDirListing>
+#include <QFile>
 #include <QIcon>
 #include <QImageReader>
 #include <QStyle>
@@ -269,12 +270,50 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
         auto& theme = themeIter->second;
         themeDebugLog() << "applying theme" << theme->name();
         theme->apply(initial);
+        if (APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool()) {
+            QPalette palette;
+            palette.setColor(QPalette::Window, QColor("#0e0f12"));
+            palette.setColor(QPalette::WindowText, QColor("#e8edf2"));
+            palette.setColor(QPalette::Base, QColor("#16181c"));
+            palette.setColor(QPalette::AlternateBase, QColor("#1a1c20"));
+            palette.setColor(QPalette::ToolTipBase, QColor("#1d1f23"));
+            palette.setColor(QPalette::ToolTipText, QColor("#e8edf2"));
+            palette.setColor(QPalette::Text, QColor("#e8edf2"));
+            palette.setColor(QPalette::Button, QColor("#1d1f23"));
+            palette.setColor(QPalette::ButtonText, QColor("#e8edf2"));
+            palette.setColor(QPalette::BrightText, QColor("#ffffff"));
+            palette.setColor(QPalette::Light, QColor("#2b3038"));
+            palette.setColor(QPalette::Midlight, QColor("#242830"));
+            palette.setColor(QPalette::Mid, QColor("#1f2329"));
+            palette.setColor(QPalette::Dark, QColor("#0a0b0e"));
+            palette.setColor(QPalette::Shadow, QColor("#000000"));
+            palette.setColor(QPalette::Highlight, QColor("#1bd96a"));
+            palette.setColor(QPalette::HighlightedText, QColor("#0d1116"));
+            palette.setColor(QPalette::Link, QColor("#1bd96a"));
+            palette.setColor(QPalette::LinkVisited, QColor("#7de3a9"));
+            palette.setColor(QPalette::PlaceholderText, QColor("#6f7884"));
+            palette = ITheme::fadeInactive(palette, 0.45, QColor("#0e0f12"));
+            QApplication::setPalette(palette);
+
+            QString style = theme->appStyleSheet();
+            QFile qss(":/modrinth/modrinth.qss");
+            if (qss.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                style += QString::fromUtf8(qss.readAll());
+            } else {
+                themeWarningLog() << "Couldn't load experimental Modrinth-style stylesheet";
+            }
+            APPLICATION->setStyleSheet(style);
+            m_logColors = ITheme::defaultLogColors(palette);
+            themeDebugLog() << "applied experimental Modrinth-style design";
+        }
         setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
 
-        m_logColors = theme->logColorScheme();
+        if (!APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool())
+            m_logColors = theme->logColorScheme();
     } else {
         themeWarningLog() << "Tried to set invalid theme:" << name;
     }
+    emit APPLICATION->themeChanged();
 }
 
 void ThemeManager::applyCurrentlySelectedTheme(bool initial)

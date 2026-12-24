@@ -79,6 +79,8 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
+    void setModrinthMode(bool enabled);
+    bool modrinthMode() const { return m_modrinth; }
 
    public slots:
     virtual void updateGeometries() override;
@@ -94,6 +96,7 @@ class InstanceView : public QAbstractItemView {
    signals:
     void droppedURLs(QList<QUrl> urls);
     void groupStateChanged(QString group, bool collapsed);
+    void playRequested(QModelIndex index);
 
    protected:
     bool isIndexHidden(const QModelIndex& index) const override;
@@ -126,6 +129,7 @@ class InstanceView : public QAbstractItemView {
     int m_categoryMargin = 5;
     int m_spacing = 5;
     int m_itemWidth = 100;
+    bool m_modrinth = false;
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;

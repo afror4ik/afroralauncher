@@ -45,6 +45,7 @@
 #include <QTextEdit>
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "MMCTime.h"
 
 // Origin: Qt
 static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& height, qreal& widthUsed)
@@ -68,6 +69,13 @@ static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& he
 }
 
 ListViewDelegate::ListViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
+
+QRect ListViewDelegate::playPillRect(const QRect& cardRect)
+{
+    constexpr int width = 86;
+    constexpr int height = 34;
+    return QRect(cardRect.right() - 14 - width, cardRect.top() + (cardRect.height() - height) / 2, width, height);
+}
 
 void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect)
 {
@@ -134,6 +142,80 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 {
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
+    opt.text = index.data().toString();
+    if (m_modrinth) {
+        auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
+        const QRect card = opt.rect.adjusted(0, 0, -1, -1);
+        const bool selected = opt.state & QStyle::State_Selected;
+        const bool hover = opt.state & QStyle::State_MouseOver;
+
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setPen(QPen(selected ? QColor("#2c6b4a") : hover ? QColor("#30353d") : QColor("#262a31"), 1));
+        painter->setBrush(selected ? QColor("#1c3a2b") : hover ? QColor("#1d2127") : QColor("#171a1f"));
+        painter->drawRoundedRect(card.adjusted(0.5, 0.5, -0.5, -0.5), 14, 14);
+
+        constexpr int tileSize = 56;
+        const QRect iconTile(card.left() + 14, card.top() + (card.height() - tileSize) / 2, tileSize, tileSize);
+        painter->setPen(QColor("#2c3139"));
+        painter->setBrush(selected ? QColor("#223a2e") : QColor("#20242a"));
+        painter->drawRoundedRect(iconTile, 13, 13);
+        if (!opt.icon.isNull()) {
+            opt.icon.paint(painter, iconTile.adjusted(4, 4, -4, -4), Qt::AlignCenter, QIcon::Normal, QIcon::Off);
+        }
+
+        const QRect pill = playPillRect(card);
+        const int textLeft = iconTile.right() + 14;
+        const int textWidth = qMax(40, pill.left() - 12 - textLeft);
+
+        QFont titleFont = opt.font;
+        titleFont.setPointSizeF(qMax(10.0, titleFont.pointSizeF() + 1.5));
+        titleFont.setBold(true);
+        const QFontMetrics titleMetrics(titleFont);
+        painter->setFont(titleFont);
+        painter->setPen(selected ? QColor("#f2f5f8") : QColor("#ecf0f5"));
+        painter->drawText(QRect(textLeft, card.top() + 19, textWidth, 24), Qt::AlignLeft | Qt::AlignVCenter,
+                          titleMetrics.elidedText(opt.text, Qt::ElideRight, textWidth));
+
+        QString subtitle = tr("Minecraft");
+        if (instance) {
+            if (instance->hasCrashed()) {
+                subtitle = tr("Crashed");
+            } else if (instance->hasVersionBroken()) {
+                subtitle = tr("Broken version");
+            } else if (instance->isRunning()) {
+                subtitle = tr("Running");
+            } else if (instance->totalTimePlayed() > 0) {
+                subtitle = tr("Played for %1").arg(Time::prettifyDuration(instance->totalTimePlayed(), true));
+            }
+        }
+        QFont subFont = opt.font;
+        subFont.setPointSizeF(qMax(8.0, subFont.pointSizeF() - 0.5));
+        const QFontMetrics subMetrics(subFont);
+        painter->setFont(subFont);
+        painter->setPen(selected ? QColor("#9fd9b9") : QColor("#96a2b0"));
+        painter->drawText(QRect(textLeft, card.top() + 46, textWidth, 20), Qt::AlignLeft | Qt::AlignVCenter,
+                          subMetrics.elidedText(subtitle, Qt::ElideRight, textWidth));
+
+        const bool running = instance && instance->isRunning();
+        const bool canPlay = instance && instance->canLaunch();
+        const QColor pillBg = running ? QColor("#173326") : canPlay ? QColor("#1bd96a") : QColor("#242830");
+        const QColor pillBorder = running ? QColor("#22533a") : canPlay ? QColor("#1bd96a") : QColor("#323740");
+        const QColor pillText = running ? QColor("#7de3a9") : canPlay ? QColor("#0d1116") : QColor("#8b93a0");
+        painter->setPen(QPen(pillBorder, 1));
+        painter->setBrush(pillBg);
+        painter->drawRoundedRect(pill.adjusted(0, 0, -1, -1), pill.height() / 2.0, pill.height() / 2.0);
+        QFont pillFont = opt.font;
+        pillFont.setPointSizeF(qMax(9.0, pillFont.pointSizeF()));
+        pillFont.setBold(true);
+        painter->setFont(pillFont);
+        painter->setPen(pillText);
+        painter->drawText(pill, Qt::AlignCenter, running ? tr("Running") : canPlay ? tr("Play") : tr("Broken"));
+
+        painter->restore();
+        return;
+    }
+
     painter->save();
     painter->setClipRect(opt.rect);
 
@@ -213,6 +295,11 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
 QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
+    if (m_modrinth) {
+        Q_UNUSED(option);
+        Q_UNUSED(index);
+        return QSize(330, 90);
+    }
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
     opt.features |= QStyleOptionViewItem::WrapText;
@@ -263,6 +350,15 @@ void ListViewDelegate::updateEditorGeometry(QWidget* editor,
                                             const QStyleOptionViewItem& option,
                                             [[maybe_unused]] const QModelIndex& index) const
 {
+    if (m_modrinth) {
+        QRect textRect = option.rect;
+        textRect.setLeft(textRect.left() + 84);
+        textRect.setRight(playPillRect(option.rect).left() - 8);
+        textRect.setTop(option.rect.top() + 15);
+        textRect.setHeight(28);
+        editor->setGeometry(textRect);
+        return;
+    }
     const int iconSize = 48;
     QRect textRect = option.rect;
     textRect.adjust(0, iconSize + 5, 0, 0);
@@ -273,7 +369,7 @@ void ListViewDelegate::setEditorData(QWidget* editor, const QModelIndex& index) 
 {
     auto text = index.data(Qt::EditRole).toString();
     QTextEdit* realEditor = qobject_cast<NoReturnTextEdit*>(editor);
-    realEditor->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    realEditor->setAlignment(m_modrinth ? (Qt::AlignLeft | Qt::AlignVCenter) : (Qt::AlignHCenter | Qt::AlignTop));
     realEditor->append(text);
     realEditor->selectAll();
     realEditor->document()->clearUndoRedoStacks();

@@ -71,6 +71,7 @@
 #include <QTextEdit>
 #include <QToolBar>
 #include <QToolButton>
+#include <QVBoxLayout>
 #include <QWidget>
 #include <QWidgetAction>
 #include <memory>
@@ -156,6 +157,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 #ifndef QT_NO_ACCESSIBILITY
     setAccessibleName(BuildConfig.LAUNCHER_DISPLAYNAME);
 #endif
+    m_originalMainIconSize = ui->mainToolBar->iconSize();
+    m_originalMainToolButtonStyle = ui->mainToolBar->toolButtonStyle();
+    m_originalMainAllowedAreas = ui->mainToolBar->allowedAreas();
 
     // instance toolbar stuff
     {
@@ -312,12 +316,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         view->setSelectionMode(QAbstractItemView::SingleSelection);
         // FIXME: leaks ListViewDelegate
-        auto delegate = new ListViewDelegate(this);
-        view->setItemDelegate(delegate);
+        m_delegate = new ListViewDelegate(this);
+        view->setItemDelegate(m_delegate);
         view->setFrameShape(QFrame::NoFrame);
         // do not show ugly blue border on the mac
         view->setAttribute(Qt::WA_MacShowFocusRect, false);
-        connect(delegate, &ListViewDelegate::textChanged, this, &MainWindow::handleInstanceRename);
+        connect(m_delegate, &ListViewDelegate::textChanged, this, &MainWindow::handleInstanceRename);
 
         view->installEventFilter(this);
         view->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -333,7 +337,31 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
-        ui->horizontalLayout->addWidget(view);
+
+        // Experimental Modrinth-style content wrapper: optional top wordmark header + padded view
+        m_instanceContent = new QWidget(ui->centralWidget);
+        m_instanceContent->setObjectName("modrinthContent");
+        m_instanceContentLayout = new QVBoxLayout(m_instanceContent);
+        m_instanceContentLayout->setContentsMargins(0, 0, 0, 0);
+        m_instanceContentLayout->setSpacing(10);
+
+        m_modrinthHeader = new QWidget(m_instanceContent);
+        m_modrinthHeader->setObjectName("modrinthHeader");
+        auto* headerLayout = new QHBoxLayout(m_modrinthHeader);
+        headerLayout->setContentsMargins(18, 14, 18, 0);
+        headerLayout->setSpacing(10);
+        auto* brandLabel = new QLabel("Afrora", m_modrinthHeader);
+        brandLabel->setObjectName("modrinthBrand");
+        auto* badgeLabel = new QLabel("MODRINTH STYLE · EXPERIMENTAL", m_modrinthHeader);
+        badgeLabel->setObjectName("modrinthBadge");
+        headerLayout->addWidget(brandLabel);
+        headerLayout->addWidget(badgeLabel, 0, Qt::AlignVCenter);
+        headerLayout->addStretch(1);
+        m_modrinthHeader->setVisible(false);
+
+        m_instanceContentLayout->addWidget(m_modrinthHeader);
+        m_instanceContentLayout->addWidget(view, 1);
+        ui->horizontalLayout->addWidget(m_instanceContent);
     }
     // The cat background
     {
@@ -373,6 +401,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // When the global settings page closes, we want to know about it and update our state
     connect(APPLICATION, &Application::globalSettingsApplied, this, &MainWindow::globalSettingsClosed);
+    connect(APPLICATION, &Application::themeChanged, this, &MainWindow::applyExperimentalStyle);
+    connect(view, &InstanceView::playRequested, this, [](const QModelIndex& index) {
+        auto* instance = APPLICATION->instances()->getInstanceById(index.data(InstanceList::InstanceIDRole).toString());
+        if (instance && instance->canLaunch()) {
+            APPLICATION->launch(instance);
+        }
+    });
 
     m_statusLeft = new QLabel(tr("No instance selected"), this);
     m_statusCenter = new QLabel(tr("Total playtime: 0s"), this);
@@ -383,6 +418,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     QWidget* spacer = new QWidget();
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     ui->mainToolBar->insertWidget(ui->actionAccountsButton, spacer);
+
+    // Experimental Modrinth-style rail brand icon
+    m_modrinthRailBrand = new QLabel("A", ui->mainToolBar);
+    m_modrinthRailBrand->setObjectName("modrinthRailBrand");
+    m_modrinthRailBrand->setAlignment(Qt::AlignCenter);
+    m_modrinthRailBrand->setFixedSize(36, 36);
+    m_modrinthRailBrand->setVisible(false);
+    m_railBrandAction = ui->mainToolBar->insertWidget(ui->actionAddInstance, m_modrinthRailBrand);
+    m_railBrandAction->setVisible(false);
 
     // Use undocumented property... https://stackoverflow.com/questions/7121718/create-a-scrollbar-in-a-submenu-qt
     ui->accountsMenu->setStyleSheet("QMenu { menu-scrollable: 1; }");
@@ -430,6 +474,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     view->setFocus();
 
     retranslateUi();
+
+    QTimer::singleShot(0, this, &MainWindow::applyExperimentalStyle);
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
@@ -1413,6 +1459,42 @@ void MainWindow::on_actionSettings_triggered()
     APPLICATION->ShowGlobalSettings(this, "global-settings");
 }
 
+void MainWindow::applyExperimentalStyle()
+{
+    const bool enabled = APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool();
+    if (m_modrinthApplied == enabled)
+        return;
+    m_modrinthApplied = enabled;
+
+    if (enabled) {
+        ui->mainToolBar->setAllowedAreas(Qt::LeftToolBarArea | Qt::TopToolBarArea | Qt::BottomToolBarArea);
+        addToolBar(Qt::LeftToolBarArea, ui->mainToolBar);
+        ui->mainToolBar->setOrientation(Qt::Vertical);
+        ui->mainToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        ui->mainToolBar->setIconSize(QSize(24, 24));
+        ui->mainToolBar->show();
+        m_railBrandAction->setVisible(true);
+        m_modrinthRailBrand->setVisible(true);
+        m_modrinthHeader->setVisible(true);
+        m_instanceContentLayout->setContentsMargins(14, 0, 14, 12);
+        m_delegate->setModrinthMode(true);
+        view->setModrinthMode(true);
+    } else {
+        ui->mainToolBar->setOrientation(Qt::Horizontal);
+        addToolBar(Qt::TopToolBarArea, ui->mainToolBar);
+        ui->mainToolBar->setAllowedAreas(m_originalMainAllowedAreas);
+        ui->mainToolBar->setToolButtonStyle(m_originalMainToolButtonStyle);
+        ui->mainToolBar->setIconSize(m_originalMainIconSize);
+        ui->mainToolBar->show();
+        m_railBrandAction->setVisible(false);
+        m_modrinthRailBrand->setVisible(false);
+        m_modrinthHeader->setVisible(false);
+        m_instanceContentLayout->setContentsMargins(0, 0, 0, 0);
+        m_delegate->setModrinthMode(false);
+        view->setModrinthMode(false);
+    }
+}
+
 void MainWindow::globalSettingsClosed()
 {
     proxymodel->invalidate();
@@ -1420,6 +1502,7 @@ void MainWindow::globalSettingsClosed()
     updateMainToolBar();
     updateLaunchButton();
     updateThemeMenu();
+    applyExperimentalStyle();
     updateStatusCenter();
     updateCatState();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed

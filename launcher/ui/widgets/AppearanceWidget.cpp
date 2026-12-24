@@ -81,6 +81,15 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catPackComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyCatTheme);
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
 
+    m_ui->modrinthStyleCheckBox->setChecked(APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool());
+    connect(m_ui->modrinthStyleCheckBox, &QCheckBox::toggled, this, [](bool checked) {
+        auto settings = APPLICATION->settings();
+        if (settings->get("ExperimentalModrinthStyle").toBool() != checked) {
+            settings->set("ExperimentalModrinthStyle", checked);
+            APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+        }
+    });
+
     connect(m_ui->iconsFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path()); });
     connect(m_ui->widgetStyleFolder, &QPushButton::clicked, this,
@@ -110,6 +119,7 @@ void AppearanceWidget::applySettings()
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
     settings->set("CatButtonVisible", !m_ui->hideCatButtonCheckBox->isChecked());
+    settings->set("ExperimentalModrinthStyle", m_ui->modrinthStyleCheckBox->isChecked());
 }
 
 void AppearanceWidget::loadSettings()
@@ -132,6 +142,7 @@ void AppearanceWidget::loadSettings()
     auto catFit = settings->get("CatFit").toString();
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);
     m_ui->hideCatButtonCheckBox->setChecked(!settings->get("CatButtonVisible").toBool());
+    m_ui->modrinthStyleCheckBox->setChecked(settings->get("ExperimentalModrinthStyle").toBool());
 }
 
 void AppearanceWidget::retranslateUi()

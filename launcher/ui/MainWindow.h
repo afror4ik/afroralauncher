@@ -46,12 +46,16 @@
 
 #include "minecraft/auth/MinecraftAccount.h"
 
+class BaseInstance;
 class EditableLabel;
 class LaunchController;
+class ListViewDelegate;
 class NewsChecker;
+class QAction;
 class QLabel;
 class QTextEdit;
 class QToolButton;
+class QVBoxLayout;
 class InstanceProxyModel;
 class MinecraftInstance;
 class MinecraftLauncher;
@@ -237,6 +241,7 @@ class MainWindow : public QMainWindow {
     void instanceFromInstanceTask(InstanceTask* task);
 
     void handleInstanceRename(const QString& before, const QString& after);
+    void applyExperimentalStyle();
 
    private:
     Ui::MainWindow* ui;
@@ -252,6 +257,16 @@ class MainWindow : public QMainWindow {
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;
+    ListViewDelegate* m_delegate = nullptr;
+    QWidget* m_instanceContent = nullptr;
+    QVBoxLayout* m_instanceContentLayout = nullptr;
+    QWidget* m_modrinthHeader = nullptr;
+    QLabel* m_modrinthRailBrand = nullptr;
+    QAction* m_railBrandAction = nullptr;
+    bool m_modrinthApplied = false;
+    QSize m_originalMainIconSize;
+    Qt::ToolButtonStyle m_originalMainToolButtonStyle = Qt::ToolButtonTextBesideIcon;
+    Qt::ToolBarAreas m_originalMainAllowedAreas;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 
