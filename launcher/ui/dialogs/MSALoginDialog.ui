@@ -42,13 +42,6 @@
        </item>
        <item>
         <widget class="QLabel" name="loadingLabel2">
-         <property name="font">
-          <font>
-           <pointsize>16</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
          <property name="text">
           <string>Please wait...</string>
          </property>
@@ -157,11 +150,6 @@
      </item>
      <item>
       <widget class="QLabel" name="orLabel">
-       <property name="font">
-        <font>
-         <pointsize>16</pointsize>
-        </font>
-       </property>
        <property name="text">
         <string>Or</string>
        </property>
@@ -207,13 +195,6 @@
        </item>
        <item>
         <widget class="QLabel" name="loadingLabel">
-         <property name="font">
-          <font>
-           <pointsize>16</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
          <property name="text">
           <string>Please wait...</string>
          </property>
@@ -333,13 +314,6 @@
          </item>
          <item>
           <widget class="QLabel" name="code">
-           <property name="font">
-            <font>
-             <pointsize>30</pointsize>
-             <weight>75</weight>
-             <bold>true</bold>
-            </font>
-           </property>
            <property name="cursor">
             <cursorShape>IBeamCursor</cursorShape>
            </property>

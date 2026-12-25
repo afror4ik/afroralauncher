@@ -330,6 +330,79 @@ QPushButton:flat {
     border-color: transparent;
 }
 
+/* Command links (instance settings -> global settings, etc.) */
+
+QCommandLinkButton {
+    background-color: #1d1f23;
+    color: #f2f5f8;
+    border: 1px solid #2d3037;
+    border-radius: 12px;
+    padding: 10px 14px;
+    text-align: left;
+}
+
+QCommandLinkButton:hover {
+    background-color: #24282d;
+    border-color: #3c424b;
+}
+
+QCommandLinkButton:pressed {
+    background-color: #191b1f;
+}
+
+QCommandLinkButton:disabled {
+    background-color: #191b1f;
+    border-color: #24272c;
+    color: #5d6570;
+}
+
+/* Account login dialog */
+
+QDialog#MSALoginDialog QLabel#orLabel {
+    color: #6f7884;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QDialog#MSALoginDialog QLabel#loadingLabel,
+QDialog#MSALoginDialog QLabel#loadingLabel2 {
+    color: #f2f5f8;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QDialog#MSALoginDialog QLabel#status,
+QDialog#MSALoginDialog QLabel#status2,
+QDialog#MSALoginDialog QLabel#qrMessage {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
+QDialog#MSALoginDialog QLabel#code {
+    color: #f2f5f8;
+}
+
+QDialog#MSALoginDialog QLabel#qr {
+    background-color: transparent;
+}
+
+QDialog#MSALoginDialog QPushButton#copyCode {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px;
+}
+
+QDialog#MSALoginDialog QPushButton#copyCode:hover {
+    background-color: #27292e;
+    border-color: #34363c;
+}
+
+QDialog#MSALoginDialog QPushButton#loginButton {
+    border-radius: 11px;
+    font-weight: 700;
+}
+
 /* Inputs */
 
 QLineEdit,

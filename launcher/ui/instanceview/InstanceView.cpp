@@ -513,9 +513,10 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         auto innerBounds = bounds;
         innerBounds.adjust(10, 10, -10, -10);
 
-        QColor background = QApplication::palette().color(QPalette::WindowText);
-        QColor foreground = QApplication::palette().color(QPalette::Base);
-        foreground.setAlpha(190);
+        QColor background = palette().color(QPalette::Window);
+        QColor foreground = palette().color(QPalette::Text);
+        foreground.setAlpha(170);
+        QColor border = palette().color(QPalette::Midlight);
         painter.setFont(font);
         auto fontMetrics = painter.fontMetrics();
         auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
@@ -530,8 +531,8 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         }
 
         painter.setBrush(QBrush(background));
-        painter.setPen(foreground);
-        painter.drawRoundedRect(wrapRect, 5.0, 5.0);
+        painter.setPen(QPen(border, 1));
+        painter.drawRoundedRect(wrapRect, 10.0, 10.0);
 
         painter.setPen(foreground);
         painter.setFont(font);

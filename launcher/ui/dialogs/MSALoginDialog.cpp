@@ -73,12 +73,12 @@ MSALoginDialog::MSALoginDialog(QWidget* parent) : QDialog(parent), ui(new Ui::MS
 {
     ui->setupUi(this);
 
-    // make font monospace
-    QFont font;
-    font.setPixelSize(ui->code->fontInfo().pixelSize());
-    font.setFamily(APPLICATION->settings()->get("ConsoleFont").toString());
+    // login codes are short alphanumeric tokens, so keep them crisp and monospaced
+    QFont font(QStringLiteral("Consolas"));
     font.setStyleHint(QFont::Monospace);
-    font.setFixedPitch(true);
+    font.setPixelSize(24);
+    font.setBold(true);
+    font.setLetterSpacing(QFont::AbsoluteSpacing, 2);
     ui->code->setFont(font);
 
     connect(ui->copyCode, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(ui->code->text()); });
@@ -214,9 +214,13 @@ void MSALoginDialog::authorizeWithBrowserWithExtra(QString url, QString code, [[
 
     auto size = QSize(150, 150);
     QPixmap pixmap(size);
-    pixmap.fill(Qt::white);
+    pixmap.fill(Qt::transparent);
 
     QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::white);
+    painter.drawRoundedRect(QRectF(0, 0, size.width(), size.height()), 18, 18);
     paintQR(painter, size, url, Qt::black);
 
     // Set the generated pixmap to the label
