@@ -249,6 +249,8 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
+    if (m_modrinth)
+        return qMax(1, qFloor(qreal(contentWidth() + m_spacing) / qreal(m_itemWidth + m_spacing)));
     return qFloor((qreal)(contentWidth()) / (qreal)(itemWidth() + m_spacing));
 }
 
@@ -260,6 +262,14 @@ int InstanceView::contentWidth() const
 int InstanceView::itemWidth() const
 {
     return m_itemWidth;
+}
+
+int InstanceView::cardWidth() const
+{
+    if (!m_modrinth)
+        return itemWidth();
+    const int cols = qMax(1, calculateItemsPerRow());
+    return qMax(m_itemWidth, (contentWidth() - m_spacing * (cols - 1)) / cols);
 }
 
 void InstanceView::mousePressEvent(QMouseEvent* event)
@@ -365,7 +375,7 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
 
     if (event->button() == Qt::LeftButton && index.isValid()) {
         auto* delegate = qobject_cast<ListViewDelegate*>(itemDelegate());
-        if (delegate && delegate->modrinthMode() && ListViewDelegate::playPillRect(visualRect(index)).contains(visualPos)) {
+        if (delegate && delegate->modrinthMode() && ListViewDelegate::playButtonRect(visualRect(index)).contains(visualPos)) {
             auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
             if (instance && instance->canLaunch()) {
                 emit playRequested(index);
@@ -462,7 +472,8 @@ void InstanceView::setModrinthMode(bool enabled)
     if (m_modrinth == enabled)
         return;
     m_modrinth = enabled;
-    m_itemWidth = enabled ? 330 : 100;
+    viewport()->setMouseTracking(enabled);
+    m_itemWidth = enabled ? 160 : 100;
     m_spacing = enabled ? 12 : 5;
     m_leftMargin = enabled ? 18 : 5;
     m_rightMargin = enabled ? 18 : 5;
@@ -743,8 +754,13 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
 
     QRect out;
     out.setTop(cat->verticalPosition() + cat->headerHeight() + m_spacing + cat->rowTopOf(index));
-    out.setLeft(m_leftMargin + x * (itemWidth() + m_spacing));
-    out.setSize(itemDelegate()->sizeHint(option, index));
+    out.setLeft(m_leftMargin + x * (cardWidth() + m_spacing));
+    if (m_modrinth) {
+        const int width = cardWidth();
+        out.setSize(QSize(width, width + 54));
+    } else {
+        out.setSize(itemDelegate()->sizeHint(option, index));
+    }
     m_geometryCache.insert(row, new QRect(out));
     return out;
 }

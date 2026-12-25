@@ -41,11 +41,98 @@
 #include <QTextOption>
 #include <QtMath>
 
+#include <QFile>
+#include <QFileInfo>
+#include <QHash>
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSet>
 #include <QTextEdit>
 #include "BaseInstance.h"
 #include "InstanceList.h"
 #include "MMCTime.h"
+
+namespace {
+constexpr int kModrinthCardPad = 12;
+constexpr int kModrinthCardExtraHeight = 54;
+constexpr int kModrinthCardRadius = 20;
+constexpr int kModrinthTileRadius = 16;
+
+QRect modrinthTileRect(const QRect& card)
+{
+    const int tile = qMax(0, card.width() - 2 * kModrinthCardPad);
+    return QRect(card.left() + kModrinthCardPad, card.top() + kModrinthCardPad, tile, tile);
+}
+
+QColor modrinthTileTint(const BaseInstance* instance, const QString& fallbackName)
+{
+    const QString key = instance ? instance->id() : fallbackName;
+    const int hue = int(qHash(key) % 360);
+    return QColor::fromHsl(hue, 62, 60);
+}
+
+QString modrinthSubtitle(const BaseInstance* instance)
+{
+    if (!instance)
+        return QObject::tr("Minecraft");
+
+    // Components are not resolved until the instance is opened, so read the pack file directly.
+    struct PackLabel {
+        qint64 mtime = 0;
+        QString label;
+    };
+    static QHash<QString, PackLabel> cache;
+    const QString path = instance->instanceRoot() + "/mmc-pack.json";
+    const QFileInfo info(path);
+    if (info.exists()) {
+        const qint64 mtime = info.lastModified().toMSecsSinceEpoch();
+        auto it = cache.find(path);
+        if (it != cache.end() && it->mtime == mtime)
+            return it->label;
+
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly)) {
+            QString version;
+            QSet<QString> present;
+            for (const auto& value : QJsonDocument::fromJson(file.readAll()).object().value("components").toArray()) {
+                const auto component = value.toObject();
+                const QString uid = component.value("uid").toString();
+                present.insert(uid);
+                if (uid == "net.minecraft")
+                    version = component.value("version").toString();
+            }
+            static const QList<QPair<QString, QString>> loaders = {
+                { "net.neoforged", "NeoForge" },
+                { "net.minecraftforge", "Forge" },
+                { "net.fabricmc.fabric-loader", "Fabric" },
+                { "org.quiltmc.quilt-loader", "Quilt" },
+                { "com.mumfrey.liteloader", "LiteLoader" },
+            };
+            QString loader;
+            for (const auto& [uid, name] : loaders) {
+                if (present.contains(uid)) {
+                    loader = name;
+                    break;
+                }
+            }
+            QString label;
+            if (!version.isEmpty())
+                label = (loader.isEmpty() ? QStringLiteral("Vanilla ") : loader + " ") + version;
+            else
+                label = loader;
+            if (!label.isEmpty()) {
+                cache.insert(path, { mtime, label });
+                return label;
+            }
+        }
+    }
+    if (instance->totalTimePlayed() > 0)
+        return QObject::tr("Played for %1").arg(Time::prettifyDuration(instance->totalTimePlayed(), true));
+    return QObject::tr("Minecraft");
+}
+}
 
 // Origin: Qt
 static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& height, qreal& widthUsed)
@@ -70,11 +157,11 @@ static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& he
 
 ListViewDelegate::ListViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
-QRect ListViewDelegate::playPillRect(const QRect& cardRect)
+QRect ListViewDelegate::playButtonRect(const QRect& cardRect)
 {
-    constexpr int width = 86;
-    constexpr int height = 34;
-    return QRect(cardRect.right() - 14 - width, cardRect.top() + (cardRect.height() - height) / 2, width, height);
+    const QRect tile = modrinthTileRect(cardRect);
+    const int size = qBound(34, tile.width() * 30 / 100, 48);
+    return QRect(tile.right() - 6 - size + 1, tile.bottom() - 6 - size + 1, size, size);
 }
 
 void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect)
@@ -145,72 +232,99 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     opt.text = index.data().toString();
     if (m_modrinth) {
         auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
-        const QRect card = opt.rect.adjusted(0, 0, -1, -1);
+        const QRect card = opt.rect;
+        const QRect tile = modrinthTileRect(card);
         const bool selected = opt.state & QStyle::State_Selected;
         const bool hover = opt.state & QStyle::State_MouseOver;
 
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);
-        painter->setPen(QPen(selected ? QColor("#2c6b4a") : hover ? QColor("#30353d") : QColor("#262a31"), 1));
-        painter->setBrush(selected ? QColor("#1c3a2b") : hover ? QColor("#1d2127") : QColor("#171a1f"));
-        painter->drawRoundedRect(card.adjusted(0.5, 0.5, -0.5, -0.5), 14, 14);
 
-        constexpr int tileSize = 56;
-        const QRect iconTile(card.left() + 14, card.top() + (card.height() - tileSize) / 2, tileSize, tileSize);
-        painter->setPen(QColor("#2c3139"));
-        painter->setBrush(selected ? QColor("#223a2e") : QColor("#20242a"));
-        painter->drawRoundedRect(iconTile, 13, 13);
+        // Soft card shadow matching Modrinth's card-surface
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(QColor(0, 0, 0, 55));
+        painter->drawRoundedRect(QRectF(card).translated(0, 2).adjusted(0.5, 0.5, -0.5, -0.5), kModrinthCardRadius, kModrinthCardRadius);
+
+        const QColor cardBorder = selected ? QColor("#8b919c") : hover ? QColor("#4d515b") : QColor("#34363c");
+        const QColor cardBg = selected ? QColor("#30333a") : hover ? QColor("#30333a") : QColor("#27292e");
+        painter->setPen(QPen(cardBorder, 1));
+        painter->setBrush(cardBg);
+        painter->drawRoundedRect(QRectF(card).adjusted(0.5, 0.5, -0.5, -0.5), kModrinthCardRadius, kModrinthCardRadius);
+
+        painter->setPen(QPen(QColor(255, 255, 255, 18), 1));
+        painter->setBrush(modrinthTileTint(instance, opt.text));
+        painter->drawRoundedRect(QRectF(tile).adjusted(0.5, 0.5, -0.5, -0.5), kModrinthTileRadius, kModrinthTileRadius);
+
         if (!opt.icon.isNull()) {
-            opt.icon.paint(painter, iconTile.adjusted(4, 4, -4, -4), Qt::AlignCenter, QIcon::Normal, QIcon::Off);
+            const int iconSide = qRound(tile.width() * 0.68);
+            QRect iconBox(0, 0, iconSide, iconSide);
+            iconBox.moveCenter(tile.center());
+            opt.icon.paint(painter, iconBox, Qt::AlignCenter, QIcon::Normal, QIcon::Off);
         }
 
-        const QRect pill = playPillRect(card);
-        const int textLeft = iconTile.right() + 14;
-        const int textWidth = qMax(40, pill.left() - 12 - textLeft);
+        const int textLeft = card.left() + kModrinthCardPad + 2;
+        const int textWidth = card.width() - 2 * kModrinthCardPad - 4;
+        const int titleTop = tile.bottom() + 12;
 
         QFont titleFont = opt.font;
         titleFont.setPointSizeF(qMax(10.0, titleFont.pointSizeF() + 1.5));
-        titleFont.setBold(true);
+        titleFont.setWeight(QFont::DemiBold);
         const QFontMetrics titleMetrics(titleFont);
         painter->setFont(titleFont);
-        painter->setPen(selected ? QColor("#f2f5f8") : QColor("#ecf0f5"));
-        painter->drawText(QRect(textLeft, card.top() + 19, textWidth, 24), Qt::AlignLeft | Qt::AlignVCenter,
+        painter->setPen(QColor("#ffffff"));
+        painter->drawText(QRect(textLeft, titleTop, textWidth, 20), Qt::AlignLeft | Qt::AlignVCenter,
                           titleMetrics.elidedText(opt.text, Qt::ElideRight, textWidth));
 
-        QString subtitle = tr("Minecraft");
-        if (instance) {
-            if (instance->hasCrashed()) {
-                subtitle = tr("Crashed");
-            } else if (instance->hasVersionBroken()) {
-                subtitle = tr("Broken version");
-            } else if (instance->isRunning()) {
-                subtitle = tr("Running");
-            } else if (instance->totalTimePlayed() > 0) {
-                subtitle = tr("Played for %1").arg(Time::prettifyDuration(instance->totalTimePlayed(), true));
-            }
-        }
         QFont subFont = opt.font;
         subFont.setPointSizeF(qMax(8.0, subFont.pointSizeF() - 0.5));
+        subFont.setWeight(QFont::Medium);
         const QFontMetrics subMetrics(subFont);
         painter->setFont(subFont);
-        painter->setPen(selected ? QColor("#9fd9b9") : QColor("#96a2b0"));
-        painter->drawText(QRect(textLeft, card.top() + 46, textWidth, 20), Qt::AlignLeft | Qt::AlignVCenter,
-                          subMetrics.elidedText(subtitle, Qt::ElideRight, textWidth));
+        painter->setPen(QColor("#b0bac5"));
+        painter->drawText(QRect(textLeft, titleTop + 22, textWidth, 18), Qt::AlignLeft | Qt::AlignVCenter,
+                          subMetrics.elidedText(modrinthSubtitle(instance), Qt::ElideRight, textWidth));
 
         const bool running = instance && instance->isRunning();
-        const bool canPlay = instance && instance->canLaunch();
-        const QColor pillBg = running ? QColor("#173326") : canPlay ? QColor("#1bd96a") : QColor("#242830");
-        const QColor pillBorder = running ? QColor("#22533a") : canPlay ? QColor("#1bd96a") : QColor("#323740");
-        const QColor pillText = running ? QColor("#7de3a9") : canPlay ? QColor("#0d1116") : QColor("#8b93a0");
-        painter->setPen(QPen(pillBorder, 1));
-        painter->setBrush(pillBg);
-        painter->drawRoundedRect(pill.adjusted(0, 0, -1, -1), pill.height() / 2.0, pill.height() / 2.0);
-        QFont pillFont = opt.font;
-        pillFont.setPointSizeF(qMax(9.0, pillFont.pointSizeF()));
-        pillFont.setBold(true);
-        painter->setFont(pillFont);
-        painter->setPen(pillText);
-        painter->drawText(pill, Qt::AlignCenter, running ? tr("Running") : canPlay ? tr("Play") : tr("Broken"));
+        const bool crashed = instance && instance->hasCrashed();
+        const bool broken = instance && !crashed && instance->hasVersionBroken();
+        const bool canPlay = instance && instance->canLaunch() && !running && !crashed && !broken;
+
+        if (canPlay && (selected || hover)) {
+            const QRect playRect = playButtonRect(card);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(QColor(0, 0, 0, 70));
+            painter->drawEllipse(QRectF(playRect).translated(0, 2));
+            painter->setBrush(hover ? QColor("#35e37f") : QColor("#1bd96a"));
+            painter->drawEllipse(playRect);
+            const qreal cx = playRect.center().x() + 1.5;
+            const qreal cy = playRect.center().y();
+            const qreal r = playRect.width() * 0.21;
+            QPolygonF triangle;
+            triangle << QPointF(cx - r * 0.7, cy - r) << QPointF(cx + r * 1.1, cy) << QPointF(cx - r * 0.7, cy + r);
+            painter->setBrush(QColor("#0d1116"));
+            painter->drawPolygon(triangle);
+        } else if (running || crashed || broken) {
+            const QString status = running ? tr("Running") : crashed ? tr("Crashed") : tr("Broken");
+            const QColor dot = running ? QColor("#1bd96a") : crashed ? QColor("#ff6984") : QColor("#ffa347");
+            const QColor text = running ? QColor("#b8fad2") : crashed ? QColor("#ffcad3") : QColor("#ffdba8");
+            const QColor bg = running ? QColor(13, 17, 22, 210) : crashed ? QColor(13, 17, 22, 210) : QColor(13, 17, 22, 210);
+            QFont statusFont = opt.font;
+            statusFont.setPointSizeF(qMax(8.0, statusFont.pointSizeF() - 1.0));
+            statusFont.setWeight(QFont::DemiBold);
+            const QFontMetrics statusMetrics(statusFont);
+            const int pillW = statusMetrics.horizontalAdvance(status) + 28;
+            const int pillH = 24;
+            const QRect pill(tile.left() + 8, tile.top() + 8, pillW, pillH);
+            painter->setPen(QPen(QColor(255, 255, 255, 22), 1));
+            painter->setBrush(bg);
+            painter->drawRoundedRect(QRectF(pill).adjusted(0.5, 0.5, -0.5, -0.5), pillH / 2.0, pillH / 2.0);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(dot);
+            painter->drawEllipse(QRect(pill.left() + 9, pill.top() + (pillH - 7) / 2, 7, 7));
+            painter->setFont(statusFont);
+            painter->setPen(text);
+            painter->drawText(pill.adjusted(20, 0, -8, 0), Qt::AlignVCenter | Qt::AlignLeft, status);
+        }
 
         painter->restore();
         return;
@@ -298,7 +412,7 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option, const QMode
     if (m_modrinth) {
         Q_UNUSED(option);
         Q_UNUSED(index);
-        return QSize(330, 90);
+        return QSize(174, 174 + kModrinthCardExtraHeight);
     }
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
@@ -351,11 +465,9 @@ void ListViewDelegate::updateEditorGeometry(QWidget* editor,
                                             [[maybe_unused]] const QModelIndex& index) const
 {
     if (m_modrinth) {
-        QRect textRect = option.rect;
-        textRect.setLeft(textRect.left() + 84);
-        textRect.setRight(playPillRect(option.rect).left() - 8);
-        textRect.setTop(option.rect.top() + 15);
-        textRect.setHeight(28);
+        const int tile = qMax(0, option.rect.width() - 2 * kModrinthCardPad);
+        QRect textRect(option.rect.left() + kModrinthCardPad + 2, option.rect.top() + kModrinthCardPad + tile + 12,
+                       option.rect.width() - 2 * kModrinthCardPad - 4, 22);
         editor->setGeometry(textRect);
         return;
     }

@@ -81,6 +81,7 @@ class InstanceView : public QAbstractItemView {
     void setPaintCat(bool visible);
     void setModrinthMode(bool enabled);
     bool modrinthMode() const { return m_modrinth; }
+    int cardWidth() const;
 
    public slots:
     virtual void updateGeometries() override;

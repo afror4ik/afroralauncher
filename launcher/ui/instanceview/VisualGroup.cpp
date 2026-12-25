@@ -80,7 +80,8 @@ void VisualGroup::update()
         QStyleOptionViewItem viewItemOption;
         view->initViewItemOption(&viewItemOption);
 
-        auto itemHeight = view->itemDelegate()->sizeHint(viewItemOption, item).height();
+        auto itemHeight = view->modrinthMode() ? view->cardWidth() + 54
+                                                : view->itemDelegate()->sizeHint(viewItemOption, item).height();
         if (itemHeight > maxRowHeight) {
             maxRowHeight = itemHeight;
         }

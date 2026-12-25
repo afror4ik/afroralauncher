@@ -68,6 +68,7 @@
 #include <QProgressDialog>
 #include <QShortcut>
 #include <QStatusBar>
+#include <QStyle>
 #include <QTextEdit>
 #include <QToolBar>
 #include <QToolButton>
@@ -1466,6 +1467,22 @@ void MainWindow::applyExperimentalStyle()
         return;
     m_modrinthApplied = enabled;
 
+    QToolButton* launchButton = nullptr;
+    for (auto* button : ui->instanceToolBar->findChildren<QToolButton*>()) {
+        if (button->defaultAction() == ui->actionLaunchInstance) {
+            launchButton = button;
+            break;
+        }
+    }
+    if (launchButton) {
+        launchButton->setObjectName(enabled ? QStringLiteral("modrinthLaunchButton") : QString());
+        launchButton->setToolButtonStyle(enabled ? Qt::ToolButtonTextOnly : Qt::ToolButtonTextBesideIcon);
+        launchButton->style()->unpolish(launchButton);
+        launchButton->style()->polish(launchButton);
+        launchButton->updateGeometry();
+        launchButton->update();
+    }
+
     if (enabled) {
         ui->mainToolBar->setAllowedAreas(Qt::LeftToolBarArea | Qt::TopToolBarArea | Qt::BottomToolBarArea);
         addToolBar(Qt::LeftToolBarArea, ui->mainToolBar);
@@ -1476,7 +1493,7 @@ void MainWindow::applyExperimentalStyle()
         m_railBrandAction->setVisible(true);
         m_modrinthRailBrand->setVisible(true);
         m_modrinthHeader->setVisible(true);
-        m_instanceContentLayout->setContentsMargins(14, 0, 14, 12);
+        m_instanceContentLayout->setContentsMargins(14, 0, 14, 10);
         m_delegate->setModrinthMode(true);
         view->setModrinthMode(true);
     } else {

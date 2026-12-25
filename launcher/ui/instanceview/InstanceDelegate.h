@@ -35,7 +35,7 @@ class ListViewDelegate : public QStyledItemDelegate {
 
     void setModrinthMode(bool enabled) { m_modrinth = enabled; }
     bool modrinthMode() const { return m_modrinth; }
-    static QRect playPillRect(const QRect& cardRect);
+    static QRect playButtonRect(const QRect& cardRect);
 
    signals:
     void textChanged(QString before, QString after) const;

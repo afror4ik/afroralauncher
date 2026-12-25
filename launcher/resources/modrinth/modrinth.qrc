@@ -2,6 +2,7 @@
     <qresource prefix="/modrinth">
         <file>modrinth.qss</file>
         <file>arrow-down.svg</file>
+        <file>arrow-down-dark.svg</file>
         <file>arrow-up.svg</file>
         <file>check.svg</file>
     </qresource>
