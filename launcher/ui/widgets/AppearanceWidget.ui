@@ -120,10 +120,10 @@
         <item row="3" column="0" colspan="4">
          <widget class="QCheckBox" name="modrinthStyleCheckBox">
           <property name="text">
-           <string>Modrinth-style design (experimental)</string>
+           <string>Experimental style</string>
           </property>
           <property name="toolTip">
-           <string>Changes the launcher layout, instance cards and colors to a Modrinth App inspired design. Overrides the selected theme while enabled.</string>
+           <string>Changes the launcher layout, instance cards and colors to an alternative experimental design. Overrides the selected theme while enabled.</string>
           </property>
          </widget>
         </item>

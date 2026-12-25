@@ -353,10 +353,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         headerLayout->setSpacing(10);
         auto* brandLabel = new QLabel("Afrora", m_modrinthHeader);
         brandLabel->setObjectName("modrinthBrand");
-        auto* badgeLabel = new QLabel("MODRINTH STYLE · EXPERIMENTAL", m_modrinthHeader);
-        badgeLabel->setObjectName("modrinthBadge");
         headerLayout->addWidget(brandLabel);
-        headerLayout->addWidget(badgeLabel, 0, Qt::AlignVCenter);
         headerLayout->addStretch(1);
         m_modrinthHeader->setVisible(false);
 
