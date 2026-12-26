@@ -28,7 +28,7 @@
 PageDialog::PageDialog(BasePageProvider* pageProvider, QString defaultId, QWidget* parent) : QDialog(parent)
 {
     setWindowTitle(pageProvider->dialogTitle());
-    m_container = new PageContainer(pageProvider, std::move(defaultId), this);
+    m_container = new PageContainer(pageProvider, std::move(defaultId), this, true);
 
     auto* mainLayout = new QVBoxLayout(this);
 

@@ -58,7 +58,7 @@ class QFrame;
 class PageContainer : public QWidget, public BasePageContainer {
     Q_OBJECT
    public:
-    explicit PageContainer(BasePageProvider* pageProvider, QString defaultId = QString(), QWidget* parent = nullptr);
+    explicit PageContainer(BasePageProvider* pageProvider, QString defaultId = QString(), QWidget* parent = nullptr, bool railMode = false);
     ~PageContainer() override = default;
 
     void addButtons(QWidget* buttons);
@@ -130,4 +130,5 @@ class PageContainer : public QWidget, public BasePageContainer {
     QFrame* m_footerFrame = nullptr;
     QVBoxLayout* m_footerLayout = nullptr;
     bool m_footerAdded = false;
+    bool m_railMode = false;
 };

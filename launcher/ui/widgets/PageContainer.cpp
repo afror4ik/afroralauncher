@@ -80,8 +80,8 @@ class PageEntryFilterModel : public QSortFilterProxyModel {
     }
 };
 
-PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, QWidget* parent)
-    : QWidget(parent), m_proxyModel(new PageEntryFilterModel(this)), m_model(new PageModel(this))
+PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, QWidget* parent, bool railMode)
+    : QWidget(parent), m_proxyModel(new PageEntryFilterModel(this)), m_model(new PageModel(this)), m_railMode(railMode)
 {
     createUI();
     useSidebarStyle(true);
@@ -199,6 +199,67 @@ void PageContainer::createUI()
         m_layout->setColumnStretch(1, 4);
         m_layout->setContentsMargins(0, 0, 0, 0);
         setLayout(m_layout);
+        return;
+    }
+
+    if (m_railMode) {
+        m_pageList->setObjectName(QStringLiteral("settingsRailList"));
+        m_header->setObjectName(QStringLiteral("settingsHeading"));
+        m_pageList->setProperty("_afroraRail", true);
+        m_pageList->setFrameShape(QFrame::NoFrame);
+
+        auto* rootLayout = new QHBoxLayout(this);
+        rootLayout->setContentsMargins(16, 16, 16, 16);
+        rootLayout->setSpacing(12);
+
+        m_sidebarFrame = new QFrame(this);
+        m_sidebarFrame->setObjectName(QStringLiteral("settingsRail"));
+        m_sidebarFrame->setFixedWidth(64);
+        auto* sidebarLayout = new QVBoxLayout(m_sidebarFrame);
+        sidebarLayout->setContentsMargins(8, 8, 8, 8);
+        sidebarLayout->setSpacing(0);
+        sidebarLayout->addWidget(m_pageList);
+        rootLayout->addWidget(m_sidebarFrame);
+
+        auto* content = new QWidget(this);
+        content->setObjectName(QStringLiteral("settingsContent"));
+        m_contentLayout = new QVBoxLayout(content);
+        m_contentLayout->setContentsMargins(2, 2, 0, 0);
+        m_contentLayout->setSpacing(12);
+
+        auto* headingRow = new QHBoxLayout;
+        headingRow->setContentsMargins(0, 0, 0, 0);
+        headingRow->setSpacing(0);
+        headingRow->addWidget(m_header);
+        headingRow->addStretch(1);
+        m_contentLayout->addLayout(headingRow);
+
+        auto* headerLine = new QFrame(content);
+        headerLine->setObjectName(QStringLiteral("settingsHeaderLine"));
+        headerLine->setFixedHeight(1);
+        m_contentLayout->addWidget(headerLine);
+
+        auto* pageScroll = new QScrollArea(content);
+        pageScroll->setObjectName(QStringLiteral("pageScroll"));
+        pageScroll->setFrameShape(QFrame::NoFrame);
+        pageScroll->setWidgetResizable(true);
+        pageScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto* pageHost = new QWidget(pageScroll);
+        pageHost->setObjectName(QStringLiteral("pageHost"));
+        pageHost->setLayout(m_pageStack);
+        pageScroll->setWidget(pageHost);
+        m_contentLayout->addWidget(pageScroll, 1);
+
+        m_footerFrame = new QFrame(content);
+        m_footerFrame->setObjectName(QStringLiteral("pageFooter"));
+        m_footerLayout = new QVBoxLayout(m_footerFrame);
+        m_footerLayout->setContentsMargins(0, 10, 0, 0);
+        m_footerLayout->setSpacing(0);
+        m_footerAdded = true;
+        m_contentLayout->addWidget(m_footerFrame);
+
+        rootLayout->addWidget(content, 1);
+        setLayout(rootLayout);
         return;
     }
 

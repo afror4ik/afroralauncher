@@ -16,7 +16,9 @@
 #pragma once
 
 #include <QEvent>
+#include <QIcon>
 #include <QListView>
+#include <QPainter>
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 
@@ -28,10 +30,38 @@ class PageViewDelegate : public QStyledItemDelegate {
     PageViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
     {
+        if (option.widget && option.widget->property("_afroraRail").toBool()) {
+            return QSize(48, 48);
+        }
         QSize size = QStyledItemDelegate::sizeHint(option, index);
         const bool card = option.widget && option.widget->property("_afroraCard").toBool();
         size.setHeight(qMax(size.height(), card ? 38 : 32));
         return size;
+    }
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        if (!option.widget || !option.widget->property("_afroraRail").toBool()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        QRectF rect = QRectF(option.rect).adjusted(2, 2, -2, -2);
+        if (option.state & QStyle::State_Selected) {
+            painter->setPen(QPen(QColor("#0e6d35"), 1));
+            painter->setBrush(QColor(27, 217, 106, 45));
+            painter->drawRoundedRect(rect, 12, 12);
+        } else if (option.state & QStyle::State_MouseOver) {
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(QColor("#27292e"));
+            painter->drawRoundedRect(rect, 12, 12);
+        }
+        QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
+        QPixmap pixmap = icon.pixmap(QSize(24, 24));
+        QRect target(QPoint(0, 0), QSize(24, 24));
+        target.moveCenter(option.rect.center());
+        painter->drawPixmap(target, pixmap);
+        painter->restore();
     }
 };
 
@@ -50,6 +80,8 @@ class PageModel : public QAbstractListModel {
     {
         switch (role) {
             case Qt::DisplayRole:
+                return m_pages.at(index.row())->displayName();
+            case Qt::ToolTipRole:
                 return m_pages.at(index.row())->displayName();
             case Qt::DecorationRole: {
                 QIcon icon = m_pages.at(index.row())->icon();
