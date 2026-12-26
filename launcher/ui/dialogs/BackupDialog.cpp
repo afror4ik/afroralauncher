@@ -140,26 +140,26 @@ bool BackupDialog::makeBackup(BaseInstance* instance, const QString& prefix, QWi
     }
 
     const QDir root(rootPath);
+    QString gamePrefix = root.relativeFilePath(instance->gameRoot()).replace('\\', '/');
+    if (gamePrefix == ".")
+        gamePrefix.clear();
     const QSet<QString> allowedDirs = { "saves", "mods", "config", "resourcepacks", "shaderpacks" };
-    auto exclude = [&root, &allowedDirs](const QFileInfo& info) {
+    auto exclude = [&root, &allowedDirs, gamePrefix](const QFileInfo& info) {
         const QString relative = root.relativeFilePath(info.absoluteFilePath());
         if (relative.startsWith("backups/")) {
             return true;
         }
-        QString gameRelative;
-        if (relative.startsWith("minecraft/")) {
-            gameRelative = relative.mid(10);
-        } else if (relative.startsWith(".minecraft/")) {
-            gameRelative = relative.mid(11);
-        } else if (relative.contains('/')) {
-            return true;
-        } else {
+        if (!relative.contains('/')) {
             return false;
         }
-        if (!gameRelative.contains('/')) {
-            return false;
+        if (!gamePrefix.isEmpty()) {
+            if (!relative.startsWith(gamePrefix + '/')) {
+                return true;
+            }
+            const QString gameRelative = relative.mid(gamePrefix.size() + 1);
+            return gameRelative.contains('/') && !allowedDirs.contains(gameRelative.section('/', 0, 0));
         }
-        return !allowedDirs.contains(gameRelative.section('/', 0, 0));
+        return !allowedDirs.contains(relative.section('/', 0, 0));
     };
 
     QFileInfoList files;

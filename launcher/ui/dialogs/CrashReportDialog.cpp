@@ -43,6 +43,18 @@ QString readPrefix(const QString& path, qint64 limit = 512 * 1024)
     return QString::fromUtf8(file.read(limit));
 }
 
+QString readTail(const QString& path, qint64 limit = 512 * 1024)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    if (file.size() > limit) {
+        file.seek(file.size() - limit);
+    }
+    return QString::fromUtf8(file.read(limit));
+}
+
 QStringList cleanList(const QStringList& raw)
 {
     QStringList result;
@@ -64,13 +76,22 @@ CrashSummary analyzeCrash(MinecraftInstance* instance)
     summary.gameRoot = instance->gameRoot();
     summary.crashDir = FS::PathCombine(summary.gameRoot, "crash-reports");
 
+    const qint64 launchedAt = instance->lastLaunch();
+    const qint64 freshAfter = launchedAt > 0 ? launchedAt - 2000 : 0;
+
     const QDir crashDir(summary.crashDir);
-    const auto reports = crashDir.entryInfoList(QDir::Files, QDir::Time);
-    QString crashFile = reports.isEmpty() ? QString() : reports.first().absoluteFilePath();
-    if (crashFile.isEmpty() || !QFileInfo::exists(crashFile)) {
-        crashFile.clear();
+    const auto reports = crashDir.entryInfoList({ "*.txt" }, QDir::Files, QDir::Time);
+    QString crashFile;
+    for (const auto& report : reports) {
+        if (freshAfter == 0 || report.lastModified().toMSecsSinceEpoch() >= freshAfter) {
+            crashFile = report.absoluteFilePath();
+            break;
+        }
     }
     const QString latestLog = FS::PathCombine(summary.gameRoot, "logs/latest.log");
+    const QFileInfo latestLogInfo(latestLog);
+    const bool freshLog = latestLogInfo.exists() &&
+                          (freshAfter == 0 || latestLogInfo.lastModified().toMSecsSinceEpoch() >= freshAfter);
 
     QStringList suspected;
     QStringList jars;
@@ -121,11 +142,11 @@ CrashSummary analyzeCrash(MinecraftInstance* instance)
         summary.detail = QObject::tr("Отчёт о краше: %1").arg(QFileInfo(crashFile).fileName());
     }
 
-    if (!QFileInfo::exists(latestLog)) {
+    if (!freshLog) {
         summary.logFile = crashFile;
     } else if (crashFile.isEmpty()) {
         summary.logFile = latestLog;
-        const QString text = readPrefix(latestLog);
+        const QString text = readTail(latestLog);
         const auto lines = text.split('\n');
         for (int i = lines.size() - 1; i >= 0; i--) {
             const QString line = lines.at(i).trimmed();

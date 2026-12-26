@@ -43,6 +43,7 @@
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AccountList.h"
 
+#include "minecraft/auth/OfflineSessionServer.h"
 #include "net/NetUtils.h"
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CrashReportDialog.h"
@@ -392,6 +393,10 @@ void LaunchController::launchInstance()
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
         emitFailed(tr("Couldn't load the instance profile."));
         return;
+    }
+
+    if (m_session->launchMode == LaunchMode::Offline || m_session->user_type == QStringLiteral("offline")) {
+        m_session->extraJvmArgs = OfflineSessionServer::instance().javaArguments(m_session->wantsElyPatch);
     }
 
     m_launcher = m_instance->createLaunchTask(m_session, m_targetToJoin);

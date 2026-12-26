@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 #include <memory>
 
 #include "LaunchMode.h"
@@ -27,6 +28,8 @@ struct AuthSession {
     LaunchMode launchMode;
     // settings & account type allow for Ely.by patch?
     bool wantsElyPatch = false;
+    // per-session JVM arguments (e.g. local session service for offline launches)
+    QStringList extraJvmArgs;
 };
 
 using AuthSessionPtr = std::shared_ptr<AuthSession>;
