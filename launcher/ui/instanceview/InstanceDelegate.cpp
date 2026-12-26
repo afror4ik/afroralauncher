@@ -54,6 +54,9 @@
 #include "InstanceList.h"
 #include "MMCTime.h"
 
+#include "Application.h"
+#include "settings/SettingsObject.h"
+
 namespace {
 constexpr int kModrinthCardPad = 12;
 constexpr int kModrinthCardExtraHeight = 54;
@@ -71,6 +74,12 @@ QColor modrinthTileTint(const BaseInstance* instance, const QString& fallbackNam
     const QString key = instance ? instance->id() : fallbackName;
     const int hue = int(qHash(key) % 360);
     return QColor::fromHsl(hue, 62, 60);
+}
+
+QColor modrinthAccent()
+{
+    QColor color(APPLICATION->settings()->get("AccentColor").toString());
+    return color.isValid() ? color : QColor("#1bd96a");
 }
 
 QString modrinthSubtitle(const BaseInstance* instance)
@@ -294,7 +303,8 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
             painter->setPen(Qt::NoPen);
             painter->setBrush(QColor(0, 0, 0, 70));
             painter->drawEllipse(QRectF(playRect).translated(0, 2));
-            painter->setBrush(hover ? QColor("#35e37f") : QColor("#1bd96a"));
+            const QColor accent = modrinthAccent();
+            painter->setBrush(hover ? accent.lighter(115) : accent);
             painter->drawEllipse(playRect);
             const qreal cx = playRect.center().x() + 1.5;
             const qreal cy = playRect.center().y();
@@ -305,7 +315,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
             painter->drawPolygon(triangle);
         } else if (running || crashed || broken) {
             const QString status = running ? tr("Running") : crashed ? tr("Crashed") : tr("Broken");
-            const QColor dot = running ? QColor("#1bd96a") : crashed ? QColor("#ff6984") : QColor("#ffa347");
+            const QColor dot = running ? modrinthAccent() : crashed ? QColor("#ff6984") : QColor("#ffa347");
             const QColor text = running ? QColor("#b8fad2") : crashed ? QColor("#ffcad3") : QColor("#ffdba8");
             const QColor bg = running ? QColor(13, 17, 22, 210) : crashed ? QColor(13, 17, 22, 210) : QColor(13, 17, 22, 210);
             QFont statusFont = opt.font;

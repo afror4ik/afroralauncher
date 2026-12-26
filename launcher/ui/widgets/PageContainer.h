@@ -101,6 +101,8 @@ class PageContainer : public QWidget, public BasePageContainer {
         }
     }
 
+    void setSearchText(const QString& text);
+
    private:
     void createUI();
     void retranslate();
@@ -129,6 +131,7 @@ class PageContainer : public QWidget, public BasePageContainer {
     QVBoxLayout* m_contentLayout = nullptr;
     QFrame* m_footerFrame = nullptr;
     QVBoxLayout* m_footerLayout = nullptr;
+    QLineEdit* m_search = nullptr;
     bool m_footerAdded = false;
     bool m_railMode = false;
 };

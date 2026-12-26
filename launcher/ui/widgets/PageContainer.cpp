@@ -39,18 +39,24 @@
 #include "BuildConfig.h"
 #include "PageContainer_p.h"
 
+#include <QAbstractButton>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QShortcut>
 #include <QSortFilterProxyModel>
 #include <QStackedLayout>
 #include <QStyledItemDelegate>
+#include <QTabWidget>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <utility>
@@ -66,18 +72,60 @@ class PageEntryFilterModel : public QSortFilterProxyModel {
    public:
     explicit PageEntryFilterModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent) {}
 
+    void setSearchText(const QString& text)
+    {
+        m_search = text.trimmed();
+        invalidateFilter();
+    }
+
    protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override
     {
-        const QString pattern = filterRegularExpression().pattern();
         auto* const model = static_cast<PageModel*>(sourceModel());
         auto* const page = model->pages().at(sourceRow);
         if (!page->shouldDisplay()) {
             return false;
         }
-        // Regular contents check, then check page-filter.
-        return QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent);
+        if (m_search.isEmpty() || page->displayName().contains(m_search, Qt::CaseInsensitive)) {
+            return true;
+        }
+        auto* widget = dynamic_cast<QWidget*>(page);
+        return widget && pageTextMatches(widget, m_search);
     }
+
+   private:
+    static bool pageTextMatches(QWidget* page, const QString& needle)
+    {
+        auto matches = [&needle](QString text) {
+            text.remove('&');
+            return text.contains(needle, Qt::CaseInsensitive);
+        };
+        const auto widgets = page->findChildren<QWidget*>();
+        for (auto* widget : widgets) {
+            if (auto* label = qobject_cast<QLabel*>(widget)) {
+                if (matches(label->text())) {
+                    return true;
+                }
+            } else if (auto* button = qobject_cast<QAbstractButton*>(widget)) {
+                if (matches(button->text())) {
+                    return true;
+                }
+            } else if (auto* group = qobject_cast<QGroupBox*>(widget)) {
+                if (matches(group->title())) {
+                    return true;
+                }
+            } else if (auto* tabs = qobject_cast<QTabWidget*>(widget)) {
+                for (int i = 0; i < tabs->count(); i++) {
+                    if (matches(tabs->tabText(i))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    QString m_search;
 };
 
 PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, QWidget* parent, bool railMode)
@@ -111,7 +159,7 @@ PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, 
     m_pageList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_pageList->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
     m_pageList->setModel(m_proxyModel);
-    if (m_sidebarFrame) {
+    if (m_sidebarFrame && !m_railMode) {
         m_sidebarFrame->setFixedWidth(qBound(190, m_pageList->sizeHint().width() + 24, 250));
     }
     connect(m_pageList->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &PageContainer::currentChanged);
@@ -229,10 +277,23 @@ void PageContainer::createUI()
 
         auto* headingRow = new QHBoxLayout;
         headingRow->setContentsMargins(0, 0, 0, 0);
-        headingRow->setSpacing(0);
+        headingRow->setSpacing(10);
         headingRow->addWidget(m_header);
         headingRow->addStretch(1);
+        m_search = new QLineEdit(content);
+        m_search->setObjectName(QStringLiteral("settingsSearch"));
+        m_search->setPlaceholderText(tr("Поиск по настройкам…"));
+        m_search->setClearButtonEnabled(true);
+        m_search->setFixedWidth(230);
+        headingRow->addWidget(m_search);
         m_contentLayout->addLayout(headingRow);
+
+        connect(m_search, &QLineEdit::textChanged, this, &PageContainer::setSearchText);
+        auto* findShortcut = new QShortcut(QKeySequence::Find, this);
+        connect(findShortcut, &QShortcut::activated, this, [this] {
+            m_search->setFocus();
+            m_search->selectAll();
+        });
 
         auto* headerLine = new QFrame(content);
         headerLine->setObjectName(QStringLiteral("settingsHeaderLine"));
@@ -390,9 +451,54 @@ void PageContainer::help()
     }
 }
 
+void PageContainer::setSearchText(const QString& text)
+{
+    static_cast<PageEntryFilterModel*>(m_proxyModel)->setSearchText(text);
+    QTimer::singleShot(30, this, [this] {
+        if (!m_currentPage) {
+            return;
+        }
+        const QString query = m_search ? m_search->text().trimmed() : QString();
+        QModelIndex current;
+        bool nameMatched = query.isEmpty() || m_currentPage->displayName().contains(query, Qt::CaseInsensitive);
+        if (!nameMatched) {
+            for (auto* candidate : m_model->pages()) {
+                if (!candidate->shouldDisplay() || !candidate->displayName().contains(query, Qt::CaseInsensitive)) {
+                    continue;
+                }
+                QModelIndex index = m_proxyModel->mapFromSource(m_model->index(candidate->listIndex));
+                if (index.isValid()) {
+                    current = index;
+                    break;
+                }
+            }
+        }
+        if (!current.isValid()) {
+            auto* page = m_model->findPageEntryById(m_currentPage->id());
+            current = page ? m_proxyModel->mapFromSource(m_model->index(page->listIndex)) : QModelIndex();
+        }
+        if (!current.isValid()) {
+            current = m_proxyModel->index(0, 0);
+        }
+        if (!current.isValid()) {
+            m_pageList->selectionModel()->clearSelection();
+            return;
+        }
+        auto* target = m_model->pages().at(m_proxyModel->mapToSource(current).row());
+        m_pageList->selectionModel()->setCurrentIndex(current, QItemSelectionModel::NoUpdate);
+        m_pageList->selectionModel()->select(current, QItemSelectionModel::ClearAndSelect);
+        if (m_currentPage != target) {
+            showPage(target->listIndex);
+        }
+    });
+}
+
 void PageContainer::currentChanged(const QModelIndex& current)
 {
-    int selectedIndex = current.isValid() ? m_proxyModel->mapToSource(current).row() : -1;
+    if (!current.isValid()) {
+        return;
+    }
+    int selectedIndex = m_proxyModel->mapToSource(current).row();
 
     Q_ASSERT(selectedIndex < m_model->pages().size() && selectedIndex >= 0);
 

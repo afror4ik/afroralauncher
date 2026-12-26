@@ -39,6 +39,8 @@
 
 #include <DesktopServices.h>
 #include <QGraphicsOpacityEffect>
+#include <QPainter>
+#include <QPixmap>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -57,10 +59,34 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
 
     m_defaultFormat = QTextCharFormat(m_ui->consolePreview->currentCharFormat());
 
+    auto makeSwatch = [](const QColor& color) {
+        QPixmap pixmap(14, 14);
+        pixmap.fill(Qt::transparent);
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        painter.drawRoundedRect(1, 1, 12, 12, 4, 4);
+        painter.end();
+        return QIcon(pixmap);
+    };
+    const QList<QPair<QString, QString>> accents = {
+        { tr("Изумрудный"), "#1bd96a" }, { tr("Небесный"), "#38bdf8" }, { tr("Лавандовый"), "#a78bfa" },
+        { tr("Розовый"), "#f472b6" },    { tr("Оранжевый"), "#fb923c" }, { tr("Красный"), "#f87171" },
+        { tr("Золотой"), "#facc15" },    { tr("Бирюзовый"), "#2dd4bf" },
+    };
+    for (const auto& [name, color] : accents) {
+        m_ui->accentColorComboBox->addItem(makeSwatch(QColor(color)), name, color);
+    }
+    const int accentIndex = m_ui->accentColorComboBox->findData(APPLICATION->settings()->get("AccentColor").toString());
+    m_ui->accentColorComboBox->setCurrentIndex(accentIndex < 0 ? 0 : accentIndex);
+
     if (themesOnly) {
         m_ui->catPackLabel->hide();
         m_ui->catPackComboBox->hide();
         m_ui->catPackFolder->hide();
+        m_ui->accentColorLabel->hide();
+        m_ui->accentColorComboBox->hide();
         m_ui->settingsBox->hide();
         m_ui->consolePreview->hide();
         m_ui->catPreview->hide();
@@ -82,10 +108,20 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
 
     m_ui->modrinthStyleCheckBox->setChecked(APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool());
+    m_ui->accentColorComboBox->setEnabled(m_ui->modrinthStyleCheckBox->isChecked());
     connect(m_ui->modrinthStyleCheckBox, &QCheckBox::toggled, this, [](bool checked) {
         auto settings = APPLICATION->settings();
         if (settings->get("ExperimentalModrinthStyle").toBool() != checked) {
             settings->set("ExperimentalModrinthStyle", checked);
+            APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+        }
+    });
+    connect(m_ui->modrinthStyleCheckBox, &QCheckBox::toggled, m_ui->accentColorComboBox, &QWidget::setEnabled);
+    connect(m_ui->accentColorComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
+        auto settings = APPLICATION->settings();
+        const QString color = m_ui->accentColorComboBox->itemData(index).toString();
+        if (settings->get("AccentColor").toString() != color) {
+            settings->set("AccentColor", color);
             APPLICATION->themeManager()->applyCurrentlySelectedTheme();
         }
     });
@@ -120,6 +156,7 @@ void AppearanceWidget::applySettings()
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
     settings->set("CatButtonVisible", !m_ui->hideCatButtonCheckBox->isChecked());
     settings->set("ExperimentalModrinthStyle", m_ui->modrinthStyleCheckBox->isChecked());
+    settings->set("AccentColor", m_ui->accentColorComboBox->currentData().toString());
 }
 
 void AppearanceWidget::loadSettings()
@@ -143,6 +180,8 @@ void AppearanceWidget::loadSettings()
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);
     m_ui->hideCatButtonCheckBox->setChecked(!settings->get("CatButtonVisible").toBool());
     m_ui->modrinthStyleCheckBox->setChecked(settings->get("ExperimentalModrinthStyle").toBool());
+    const int accentIndex = m_ui->accentColorComboBox->findData(settings->get("AccentColor").toString());
+    m_ui->accentColorComboBox->setCurrentIndex(accentIndex < 0 ? 0 : accentIndex);
 }
 
 void AppearanceWidget::retranslateUi()

@@ -447,6 +447,18 @@ QFrame#settingsHeaderLine {
     max-height: 1px;
 }
 
+QLineEdit#settingsSearch {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 16px;
+    padding: 6px 12px;
+    color: #f2f5f8;
+}
+
+QLineEdit#settingsSearch:focus {
+    border-color: #1bd96a;
+}
+
 QWidget#settingsContent QGroupBox {
     background-color: #1b1d22;
     border: 1px solid #2c3037;

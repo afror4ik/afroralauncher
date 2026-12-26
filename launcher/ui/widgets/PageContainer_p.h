@@ -48,8 +48,11 @@ class PageViewDelegate : public QStyledItemDelegate {
         painter->setRenderHint(QPainter::Antialiasing, true);
         QRectF rect = QRectF(option.rect).adjusted(2, 2, -2, -2);
         if (option.state & QStyle::State_Selected) {
-            painter->setPen(QPen(QColor("#0e6d35"), 1));
-            painter->setBrush(QColor(27, 217, 106, 45));
+            const QColor accent = option.palette.color(QPalette::Highlight);
+            QColor fill = accent;
+            fill.setAlpha(45);
+            painter->setPen(QPen(accent.darker(170), 1));
+            painter->setBrush(fill);
             painter->drawRoundedRect(rect, 12, 12);
         } else if (option.state & QStyle::State_MouseOver) {
             painter->setPen(Qt::NoPen);

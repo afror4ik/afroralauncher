@@ -271,6 +271,20 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
         themeDebugLog() << "applying theme" << theme->name();
         theme->apply(initial);
         if (APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool()) {
+            QColor accent(APPLICATION->settings()->get("AccentColor").toString());
+            if (!accent.isValid()) {
+                accent = QColor("#1bd96a");
+            }
+            auto mix = [](const QColor& a, const QColor& b, qreal t) {
+                return QColor(qRound(a.red() + (b.red() - a.red()) * t), qRound(a.green() + (b.green() - a.green()) * t),
+                              qRound(a.blue() + (b.blue() - a.blue()) * t));
+            };
+            const QColor accentHover = mix(accent, Qt::white, 0.14);
+            const QColor accentPressed = mix(accent, Qt::black, 0.13);
+            const QColor accentSoft = mix(accent, Qt::white, 0.45);
+            const QColor accentLight = mix(accent, Qt::white, 0.82);
+            const QColor accentBorder = mix(accent, Qt::black, 0.5);
+
             QPalette palette;
             palette.setColor(QPalette::Window, QColor("#0e0f12"));
             palette.setColor(QPalette::WindowText, QColor("#e8edf2"));
@@ -287,10 +301,10 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
             palette.setColor(QPalette::Mid, QColor("#1f2329"));
             palette.setColor(QPalette::Dark, QColor("#0a0b0e"));
             palette.setColor(QPalette::Shadow, QColor("#000000"));
-            palette.setColor(QPalette::Highlight, QColor("#1bd96a"));
+            palette.setColor(QPalette::Highlight, accent);
             palette.setColor(QPalette::HighlightedText, QColor("#0d1116"));
-            palette.setColor(QPalette::Link, QColor("#1bd96a"));
-            palette.setColor(QPalette::LinkVisited, QColor("#7de3a9"));
+            palette.setColor(QPalette::Link, accent);
+            palette.setColor(QPalette::LinkVisited, accentSoft);
             palette.setColor(QPalette::PlaceholderText, QColor("#6f7884"));
             palette = ITheme::fadeInactive(palette, 0.45, QColor("#0e0f12"));
             QApplication::setPalette(palette);
@@ -298,7 +312,16 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
             QString style = theme->appStyleSheet();
             QFile qss(":/modrinth/modrinth.qss");
             if (qss.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                style += QString::fromUtf8(qss.readAll());
+                QString modrinth = QString::fromUtf8(qss.readAll());
+                modrinth.replace("#1bd96a", accent.name());
+                modrinth.replace("#35e37f", accentHover.name());
+                modrinth.replace("#15b859", accentPressed.name());
+                modrinth.replace("#7de3a9", accentSoft.name());
+                modrinth.replace("#eafff2", accentLight.name());
+                modrinth.replace("#d7ffeb", accentLight.name());
+                modrinth.replace("#0e6d35", accentBorder.name());
+                modrinth.replace("rgba(27, 217, 106,", QString("rgba(%1, %2, %3,").arg(accent.red()).arg(accent.green()).arg(accent.blue()));
+                style += modrinth;
             } else {
                 themeWarningLog() << "Couldn't load experimental Modrinth-style stylesheet";
             }
