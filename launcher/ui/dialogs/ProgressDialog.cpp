@@ -274,11 +274,14 @@ void ProgressDialog::changeProgress(qint64 current, qint64 total)
 
 void ProgressDialog::keyPressEvent(QKeyEvent* e)
 {
-    if (ui->skipButton->isVisible()) {
-        if (e->key() == Qt::Key_Escape) {
+    if (e->key() == Qt::Key_Escape && m_task && m_task->isRunning()) {
+        if (ui->skipButton->isVisible()) {
             on_skipButton_clicked(true);
-            return;
-        } else if (e->key() == Qt::Key_Tab) {
+        }
+        return;
+    }
+    if (ui->skipButton->isVisible()) {
+        if (e->key() == Qt::Key_Tab) {
             ui->skipButton->setFocusPolicy(Qt::StrongFocus);
             ui->skipButton->setFocus();
             ui->skipButton->setAutoDefault(true);

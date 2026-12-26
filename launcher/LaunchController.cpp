@@ -54,6 +54,7 @@
 #include "ui/dialogs/ProgressDialog.h"
 
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QInputDialog>
 #include <QList>
 #include <QPointer>
@@ -504,7 +505,7 @@ void LaunchController::onSucceeded()
 
 void LaunchController::onFailed(QString reason)
 {
-    const bool gameCrashed = reason == tr("Game crashed.");
+    const bool gameCrashed = reason == QCoreApplication::translate("LauncherPartLaunch", "Game crashed.");
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }

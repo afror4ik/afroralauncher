@@ -1506,9 +1506,12 @@ void MainWindow::on_actionSettings_triggered()
 void MainWindow::applyExperimentalStyle()
 {
     const bool enabled = APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool();
-    if (m_modrinthApplied == enabled)
+    if (m_modrinthInitialized && m_modrinthApplied == enabled)
         return;
+    m_modrinthInitialized = true;
     m_modrinthApplied = enabled;
+    if (m_accountToolBarIndex < 0)
+        m_accountToolBarIndex = ui->mainToolBar->actions().indexOf(ui->actionAccountsButton);
     updateHeaderPlayButton();
 
     QToolButton* launchButton = nullptr;
@@ -1526,36 +1529,46 @@ void MainWindow::applyExperimentalStyle()
         launchButton->updateGeometry();
         launchButton->update();
     }
-    if (auto* accountButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton))) {
-        accountButton->setVisible(!enabled);
-    }
-
     if (enabled) {
         ui->mainToolBar->setAllowedAreas(Qt::LeftToolBarArea | Qt::TopToolBarArea | Qt::BottomToolBarArea);
-        addToolBar(Qt::LeftToolBarArea, ui->mainToolBar);
+        if (toolBarArea(ui->mainToolBar) != Qt::LeftToolBarArea)
+            addToolBar(Qt::LeftToolBarArea, ui->mainToolBar);
         ui->mainToolBar->setOrientation(Qt::Vertical);
         ui->mainToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
         ui->mainToolBar->setIconSize(QSize(24, 24));
-        ui->mainToolBar->show();
+        ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
         m_railBrandAction->setVisible(true);
         m_modrinthRailBrand->setVisible(true);
         m_modrinthHeader->setVisible(true);
         m_instanceContentLayout->setContentsMargins(14, 0, 14, 10);
         m_delegate->setModrinthMode(true);
         view->setModrinthMode(true);
+        ui->mainToolBar->removeAction(ui->actionAccountsButton);
     } else {
         ui->mainToolBar->setOrientation(Qt::Horizontal);
-        addToolBar(Qt::TopToolBarArea, ui->mainToolBar);
+        if (toolBarArea(ui->mainToolBar) != Qt::TopToolBarArea)
+            addToolBar(Qt::TopToolBarArea, ui->mainToolBar);
         ui->mainToolBar->setAllowedAreas(m_originalMainAllowedAreas);
         ui->mainToolBar->setToolButtonStyle(m_originalMainToolButtonStyle);
         ui->mainToolBar->setIconSize(m_originalMainIconSize);
-        ui->mainToolBar->show();
+        ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
         m_railBrandAction->setVisible(false);
         m_modrinthRailBrand->setVisible(false);
         m_modrinthHeader->setVisible(false);
         m_instanceContentLayout->setContentsMargins(0, 0, 0, 0);
         m_delegate->setModrinthMode(false);
         view->setModrinthMode(false);
+        if (!ui->mainToolBar->actions().contains(ui->actionAccountsButton)) {
+            const auto actions = ui->mainToolBar->actions();
+            const int index = qBound(0, m_accountToolBarIndex, actions.size());
+            if (index < actions.size())
+                ui->mainToolBar->insertAction(actions.at(index), ui->actionAccountsButton);
+            else
+                ui->mainToolBar->addAction(ui->actionAccountsButton);
+            if (auto* accountButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton))) {
+                accountButton->setPopupMode(QToolButton::InstantPopup);
+            }
+        }
     }
 }
 

@@ -373,11 +373,11 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
     QPoint geometryPos = event->pos() + offset();
     QPersistentModelIndex index = indexAt(visualPos);
 
-    if (event->button() == Qt::LeftButton && index.isValid()) {
+    if (event->button() == Qt::LeftButton && index.isValid() && index == m_pressedIndex) {
         auto* delegate = qobject_cast<ListViewDelegate*>(itemDelegate());
         if (delegate && delegate->modrinthMode() && ListViewDelegate::playButtonRect(visualRect(index)).contains(visualPos)) {
             auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
-            if (instance && instance->canLaunch()) {
+            if (instance && instance->canLaunch() && !instance->hasCrashed()) {
                 emit playRequested(index);
             }
             event->accept();

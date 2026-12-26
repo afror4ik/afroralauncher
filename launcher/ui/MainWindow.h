@@ -272,6 +272,8 @@ class MainWindow : public QMainWindow {
     QLabel* m_modrinthRailBrand = nullptr;
     QAction* m_railBrandAction = nullptr;
     bool m_modrinthApplied = false;
+    bool m_modrinthInitialized = false;
+    int m_accountToolBarIndex = -1;
     QSize m_originalMainIconSize;
     Qt::ToolButtonStyle m_originalMainToolButtonStyle = Qt::ToolButtonTextBesideIcon;
     Qt::ToolBarAreas m_originalMainAllowedAreas;
