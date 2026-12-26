@@ -56,6 +56,7 @@
 #include "Json.h"
 #include "settings/Setting.h"
 
+#include "ui/dialogs/BackupDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
 #include "ui/dialogs/ResourceUpdateDialog.h"
@@ -281,6 +282,11 @@ void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::Indexe
     }
 
     if (updateDialog.exec() != 0) {
+        if (!BackupDialog::makeBackup(m_instance, "backup-before-update-", this)) {
+            CustomMessageBox::selectable(this, tr("Ошибка"), tr("Не удалось создать резервную копию, обновление отменено."), QMessageBox::Critical)
+                ->exec();
+            return;
+        }
         ConcurrentTask tasks("Download Mods", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
         connect(&tasks, &Task::failed, this,
                 [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });

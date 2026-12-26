@@ -40,6 +40,39 @@ QLabel#modrinthBrand {
     font-weight: 700;
 }
 
+QToolButton#modrinthPlayButton {
+    background-color: rgba(27, 217, 106, 0.16);
+    color: #eafff2;
+    border: 1px solid #0e6d35;
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-weight: 600;
+}
+
+QToolButton#modrinthPlayButton:hover {
+    background-color: rgba(27, 217, 106, 0.26);
+    color: #ffffff;
+}
+
+QToolButton#modrinthPlayButton:disabled {
+    background-color: #191b1f;
+    border-color: #24272c;
+    color: #5d6570;
+}
+
+QPushButton#statsButton {
+    background-color: transparent;
+    border: none;
+    color: #96a2b0;
+    padding: 3px 8px;
+    border-radius: 8px;
+}
+
+QPushButton#statsButton:hover {
+    background-color: #27292e;
+    color: #ffffff;
+}
+
 QToolButton#modrinthAccountButton {
     background-color: #1b1d22;
     color: #f2f5f8;
@@ -644,6 +677,52 @@ QListWidget#backupList::item {
 QListWidget#backupList::item:selected {
     background-color: rgba(27, 217, 106, 0.16);
     color: #ffffff;
+}
+
+/* Playtime statistics dialog */
+
+QDialog#PlaytimeDialog {
+    background-color: #16181c;
+}
+
+QLabel#playtimeTitle {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#playtimeSubtitle {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
+QLabel#playtimeTotal {
+    color: #1bd96a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QTreeWidget#playtimeList {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+    color: #e8edf2;
+    outline: 0;
+    padding: 4px;
+}
+
+QTreeWidget#playtimeList::item {
+    padding: 7px 8px;
+    border-radius: 8px;
+}
+
+QTreeWidget#playtimeList QHeaderView::section {
+    background-color: transparent;
+    color: #8b96a5;
+    font-weight: 600;
+    border: none;
+    border-bottom: 1px solid #2c3037;
+    padding: 7px 8px;
 }
 
 /* Crash helper dialog */

@@ -12,6 +12,7 @@
 
 #include <QDialog>
 
+class BaseInstance;
 class MinecraftInstance;
 class QLabel;
 class QListWidget;
@@ -22,6 +23,7 @@ class BackupDialog : public QDialog {
 
    public:
     explicit BackupDialog(MinecraftInstance* instance, QWidget* parent = nullptr);
+    static bool makeBackup(BaseInstance* instance, const QString& prefix, QWidget* parent, QString* outputPath = nullptr);
 
    private:
     void refreshList();

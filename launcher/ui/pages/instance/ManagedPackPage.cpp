@@ -23,6 +23,7 @@
 #include "StringUtils.h"
 
 #include "ui/InstanceWindow.h"
+#include "ui/dialogs/BackupDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 
@@ -499,6 +500,11 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, const QString& v
                                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                         ->exec();
     if (response != QMessageBox::Yes) {
+        return;
+    }
+    if (!BackupDialog::makeBackup(m_inst, "backup-before-update-", this)) {
+        CustomMessageBox::selectable(this, tr("Ошибка"), tr("Не удалось создать резервную копию, обновление отменено."), QMessageBox::Critical)
+            ->exec();
         return;
     }
 

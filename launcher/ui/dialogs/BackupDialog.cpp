@@ -125,13 +125,13 @@ void BackupDialog::refreshList()
     }
 }
 
-QString BackupDialog::writeBackup(const QString& prefix)
+bool BackupDialog::makeBackup(BaseInstance* instance, const QString& prefix, QWidget* parent, QString* outputPath)
 {
-    const QString rootPath = m_instance->instanceRoot();
+    const QString rootPath = instance->instanceRoot();
     const QString backupsPath = FS::PathCombine(rootPath, "backups");
     if (!FS::ensureFolderPathExists(backupsPath)) {
-        CustomMessageBox::selectable(this, tr("Ошибка"), tr("Не удалось создать папку резервных копий."), QMessageBox::Critical)->exec();
-        return {};
+        CustomMessageBox::selectable(parent, tr("Ошибка"), tr("Не удалось создать папку резервных копий."), QMessageBox::Critical)->exec();
+        return false;
     }
 
     QString output = FS::PathCombine(backupsPath, prefix + QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss") + ".zip");
@@ -164,23 +164,32 @@ QString BackupDialog::writeBackup(const QString& prefix)
 
     QFileInfoList files;
     if (!MMCZip::collectFileListRecursively(rootPath, nullptr, &files, exclude)) {
-        CustomMessageBox::selectable(this, tr("Ошибка"), tr("Не удалось собрать файлы экземпляра."), QMessageBox::Critical)->exec();
-        return {};
+        CustomMessageBox::selectable(parent, tr("Ошибка"), tr("Не удалось собрать файлы экземпляра."), QMessageBox::Critical)->exec();
+        return false;
     }
 
     auto task = makeShared<MMCZip::ExportToZipTask>(output, rootPath, files, "", true);
     QString error;
-    connect(task.get(), &Task::failed, this, [&error](QString reason) { error = std::move(reason); });
+    QObject::connect(task.get(), &Task::failed, parent, [&error](QString reason) { error = std::move(reason); });
 
-    ProgressDialog progress(this);
+    ProgressDialog progress(parent);
     progress.execWithTask(task.get());
     if (!QFileInfo::exists(output)) {
-        CustomMessageBox::selectable(this, tr("Ошибка"), error.isEmpty() ? tr("Не удалось создать резервную копию.") : error,
+        CustomMessageBox::selectable(parent, tr("Ошибка"), error.isEmpty() ? tr("Не удалось создать резервную копию.") : error,
                                      QMessageBox::Critical)
             ->exec();
-        return {};
+        return false;
     }
-    return output;
+    if (outputPath) {
+        *outputPath = output;
+    }
+    return true;
+}
+
+QString BackupDialog::writeBackup(const QString& prefix)
+{
+    QString output;
+    return makeBackup(m_instance, prefix, this, &output) ? output : QString();
 }
 
 void BackupDialog::createBackup()

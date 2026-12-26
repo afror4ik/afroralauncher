@@ -58,6 +58,7 @@
 #include "ui/dialogs/InstallLoaderDialog.h"
 #include "ui_VersionPage.h"
 
+#include "ui/dialogs/BackupDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/NewComponentDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -410,6 +411,11 @@ void VersionPage::on_actionDownload_All_triggered()
 
     auto updateTasks = m_inst->createUpdateTask();
     if (updateTasks.isEmpty()) {
+        return;
+    }
+    if (!BackupDialog::makeBackup(m_inst, "backup-before-update-", this)) {
+        CustomMessageBox::selectable(this, tr("Ошибка"), tr("Не удалось создать резервную копию, обновление отменено."), QMessageBox::Critical)
+            ->exec();
         return;
     }
     auto task = makeShared<SequentialTask>();

@@ -71,6 +71,7 @@
 #include <QStyle>
 #include <QTextEdit>
 #include <QToolBar>
+#include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -97,6 +98,7 @@
 #include "InstanceWindow.h"
 
 #include "ui/dialogs/AboutDialog.h"
+#include "ui/dialogs/PlaytimeDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -355,6 +357,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         brandLabel->setObjectName("modrinthBrand");
         headerLayout->addWidget(brandLabel);
         headerLayout->addStretch(1);
+        m_headerPlayButton = new QToolButton(m_modrinthHeader);
+        m_headerPlayButton->setObjectName("modrinthPlayButton");
+        m_headerPlayButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        m_headerPlayButton->setIconSize(QSize(18, 18));
+        m_headerPlayButton->setIcon(QIcon::fromTheme("play"));
+        m_headerPlayButton->setText(tr("Продолжить"));
+        m_headerPlayButton->setFocusPolicy(Qt::NoFocus);
+        headerLayout->addWidget(m_headerPlayButton);
+        connect(m_headerPlayButton, &QToolButton::clicked, this, &MainWindow::launchLastPlayedInstance);
+        connect(APPLICATION->instances(), &InstanceList::instancesChanged, this, &MainWindow::updateHeaderPlayButton);
+
         m_headerAccountButton = new QToolButton(m_modrinthHeader);
         m_headerAccountButton->setObjectName("modrinthAccountButton");
         m_headerAccountButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -414,7 +427,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
 
     m_statusLeft = new QLabel(tr("No instance selected"), this);
-    m_statusCenter = new QLabel(tr("Total playtime: 0s"), this);
+    m_statusCenter = new QPushButton(tr("Total playtime: 0s"), this);
+    m_statusCenter->setObjectName("statsButton");
+    m_statusCenter->setFlat(true);
+    m_statusCenter->setCursor(Qt::PointingHandCursor);
+    m_statusCenter->setToolTip(tr("Открыть статистику игры"));
+    connect(m_statusCenter, &QPushButton::clicked, this, [this] {
+        PlaytimeDialog dialog(this);
+        dialog.exec();
+    });
     statusBar()->addPermanentWidget(m_statusLeft, 1);
     statusBar()->addPermanentWidget(m_statusCenter, 0);
 
@@ -1471,6 +1492,7 @@ void MainWindow::applyExperimentalStyle()
     if (m_modrinthApplied == enabled)
         return;
     m_modrinthApplied = enabled;
+    updateHeaderPlayButton();
 
     QToolButton* launchButton = nullptr;
     for (auto* button : ui->instanceToolBar->findChildren<QToolButton*>()) {
@@ -1517,6 +1539,41 @@ void MainWindow::applyExperimentalStyle()
         m_instanceContentLayout->setContentsMargins(0, 0, 0, 0);
         m_delegate->setModrinthMode(false);
         view->setModrinthMode(false);
+    }
+}
+
+void MainWindow::updateHeaderPlayButton()
+{
+    MinecraftInstance* last = nullptr;
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        auto* instance = instances->at(i);
+        if (!instance->canLaunch()) {
+            continue;
+        }
+        if (!last || instance->lastLaunch() > last->lastLaunch()) {
+            last = instance;
+        }
+    }
+    m_headerPlayButton->setEnabled(last != nullptr);
+    m_headerPlayButton->setToolTip(last ? tr("Продолжить: %1").arg(last->name()) : tr("Нет экземпляров для запуска"));
+}
+
+void MainWindow::launchLastPlayedInstance()
+{
+    MinecraftInstance* last = nullptr;
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        auto* instance = instances->at(i);
+        if (!instance->canLaunch()) {
+            continue;
+        }
+        if (!last || instance->lastLaunch() > last->lastLaunch()) {
+            last = instance;
+        }
+    }
+    if (last) {
+        APPLICATION->launch(last);
     }
 }
 

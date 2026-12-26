@@ -1050,6 +1050,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/BackupDialog.h
     ui/dialogs/CrashReportDialog.cpp
     ui/dialogs/CrashReportDialog.h
+    ui/dialogs/PlaytimeDialog.cpp
+    ui/dialogs/PlaytimeDialog.h
     ui/dialogs/ProfileSelectDialog.cpp
     ui/dialogs/ProfileSelectDialog.h
     ui/dialogs/ProfileSetupDialog.cpp

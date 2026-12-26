@@ -55,6 +55,7 @@ class QAction;
 class QLabel;
 class QTextEdit;
 class QToolButton;
+class QPushButton;
 class QVBoxLayout;
 class InstanceProxyModel;
 class MinecraftInstance;
@@ -242,6 +243,8 @@ class MainWindow : public QMainWindow {
 
     void handleInstanceRename(const QString& before, const QString& after);
     void applyExperimentalStyle();
+    void updateHeaderPlayButton();
+    void launchLastPlayedInstance();
 
    private:
     Ui::MainWindow* ui;
@@ -250,7 +253,7 @@ class MainWindow : public QMainWindow {
     InstanceProxyModel* proxymodel = nullptr;
     QToolButton* newsLabel = nullptr;
     QLabel* m_statusLeft = nullptr;
-    QLabel* m_statusCenter = nullptr;
+    QPushButton* m_statusCenter = nullptr;
     QToolButton* m_changeIconButton = nullptr;
     QAction* m_instanceToolBarTopSeparator = nullptr;
     QAction* m_instanceInfoWidget = nullptr;
@@ -261,6 +264,7 @@ class MainWindow : public QMainWindow {
     QWidget* m_instanceContent = nullptr;
     QVBoxLayout* m_instanceContentLayout = nullptr;
     QWidget* m_modrinthHeader = nullptr;
+    QToolButton* m_headerPlayButton = nullptr;
     QToolButton* m_headerAccountButton = nullptr;
     QLabel* m_modrinthRailBrand = nullptr;
     QAction* m_railBrandAction = nullptr;
