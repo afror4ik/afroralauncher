@@ -120,6 +120,7 @@
 
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
+#include "minecraft/World.h"
 #include "minecraft/WorldList.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/ResourcePackFolderModel.h"
@@ -358,6 +359,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         brandLabel->setObjectName("modrinthBrand");
         headerLayout->addWidget(brandLabel);
         headerLayout->addStretch(1);
+        m_headerPlayInfo = new QWidget(m_modrinthHeader);
+        m_headerPlayInfo->setObjectName("continueInfo");
+        auto* playInfoLayout = new QVBoxLayout(m_headerPlayInfo);
+        playInfoLayout->setContentsMargins(0, 0, 0, 0);
+        playInfoLayout->setSpacing(0);
+        m_headerPlayName = new QLabel(m_headerPlayInfo);
+        m_headerPlayName->setObjectName("continueName");
+        m_headerPlayName->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        m_headerPlayWorld = new QLabel(m_headerPlayInfo);
+        m_headerPlayWorld->setObjectName("continueWorld");
+        m_headerPlayWorld->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        playInfoLayout->addWidget(m_headerPlayName);
+        playInfoLayout->addWidget(m_headerPlayWorld);
+        headerLayout->addWidget(m_headerPlayInfo);
+
         m_headerPlayButton = new QToolButton(m_modrinthHeader);
         m_headerPlayButton->setObjectName("modrinthPlayButton");
         m_headerPlayButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -1557,21 +1573,63 @@ void MainWindow::updateHeaderPlayButton()
         }
     }
     if (!last) {
+        m_headerPlayInfo->setVisible(false);
         m_headerPlayButton->setEnabled(false);
         m_headerPlayButton->setText(tr("Продолжить"));
         m_headerPlayButton->setToolTip(tr("Нет экземпляров для запуска"));
         return;
     }
 
+    auto lastPlayedWorld = [](MinecraftInstance* instance) {
+        const QDir savesDir(instance->worldDir());
+        if (!savesDir.exists()) {
+            return QString();
+        }
+        QFileInfo newest;
+        qint64 newestTime = 0;
+        for (const auto& entry : savesDir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            const QFileInfo levelDat(entry.absoluteFilePath() + "/level.dat");
+            if (!levelDat.exists()) {
+                continue;
+            }
+            const qint64 time = levelDat.lastModified().toMSecsSinceEpoch();
+            if (time > newestTime) {
+                newestTime = time;
+                newest = entry;
+            }
+        }
+        if (newest.fileName().isEmpty()) {
+            return QString();
+        }
+        World world(newest);
+        if (!world.isValid()) {
+            return QString();
+        }
+        world.loadMetadata();
+        return world.name().isEmpty() ? world.folderName() : world.name();
+    };
+
+    const QString worldName = lastPlayedWorld(last);
     QString shownName = last->name();
     if (shownName.size() > 24) {
         shownName = shownName.left(23) + "…";
     }
+    QString shownWorld = worldName;
+    if (shownWorld.size() > 30) {
+        shownWorld = shownWorld.left(29) + "…";
+    }
+
+    m_headerPlayInfo->setVisible(true);
+    m_headerPlayName->setText(shownName);
+    m_headerPlayWorld->setText(worldName.isEmpty() ? tr("Мир не найден") : tr("Мир: %1").arg(shownWorld));
     m_headerPlayButton->setEnabled(true);
-    m_headerPlayButton->setText(tr("Продолжить: %1").arg(shownName));
+    m_headerPlayButton->setText(tr("Продолжить"));
 
     QStringList tip;
     tip << tr("Запустить: %1").arg(last->name());
+    if (!worldName.isEmpty()) {
+        tip << tr("Последний мир: %1").arg(worldName);
+    }
     if (last->lastLaunch() > 0) {
         tip << tr("Последний запуск: %1")
                    .arg(QDateTime::fromMSecsSinceEpoch(last->lastLaunch()).toString("dd.MM.yyyy HH:mm"));

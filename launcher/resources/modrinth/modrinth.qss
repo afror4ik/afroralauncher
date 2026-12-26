@@ -40,6 +40,21 @@ QLabel#modrinthBrand {
     font-weight: 700;
 }
 
+QWidget#continueInfo {
+    background-color: transparent;
+}
+
+QLabel#continueName {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel#continueWorld {
+    color: #96a2b0;
+    font-size: 11px;
+}
+
 QToolButton#modrinthPlayButton {
     background-color: rgba(27, 217, 106, 0.16);
     color: #eafff2;

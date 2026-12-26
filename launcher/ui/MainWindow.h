@@ -264,6 +264,9 @@ class MainWindow : public QMainWindow {
     QWidget* m_instanceContent = nullptr;
     QVBoxLayout* m_instanceContentLayout = nullptr;
     QWidget* m_modrinthHeader = nullptr;
+    QWidget* m_headerPlayInfo = nullptr;
+    QLabel* m_headerPlayName = nullptr;
+    QLabel* m_headerPlayWorld = nullptr;
     QToolButton* m_headerPlayButton = nullptr;
     QToolButton* m_headerAccountButton = nullptr;
     QLabel* m_modrinthRailBrand = nullptr;
