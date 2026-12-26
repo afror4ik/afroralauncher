@@ -47,6 +47,7 @@
 #include "ui/widgets/PageContainer.h"
 
 #include "InstancePageProvider.h"
+#include "ui/dialogs/BackupDialog.h"
 
 #include "icons/IconList.h"
 
@@ -82,6 +83,15 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         btnHelp->setText(tr("Help"));
         horizontalLayout->addWidget(btnHelp);
         connect(btnHelp, &QPushButton::clicked, m_container, &PageContainer::help);
+
+        auto btnBackups = new QPushButton(this);
+        btnBackups->setText(tr("Резервные копии"));
+        btnBackups->setToolTip(tr("Создать или восстановить резервную копию экземпляра"));
+        horizontalLayout->addWidget(btnBackups);
+        connect(btnBackups, &QPushButton::clicked, this, [this] {
+            BackupDialog dialog(m_instance, this);
+            dialog.exec();
+        });
 
         auto spacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);
         horizontalLayout->addSpacerItem(spacer);

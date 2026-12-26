@@ -40,6 +40,25 @@ QLabel#modrinthBrand {
     font-weight: 700;
 }
 
+QToolButton#modrinthAccountButton {
+    background-color: #1b1d22;
+    color: #f2f5f8;
+    border: 1px solid #2c3037;
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-weight: 600;
+}
+
+QToolButton#modrinthAccountButton:hover {
+    background-color: #27292e;
+    border-color: #3c424b;
+}
+
+QToolButton#modrinthAccountButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
 QLabel#nameLabel {
     color: #ffffff;
     font-size: 15px;
@@ -587,6 +606,44 @@ QCommandLinkButton:disabled {
     background-color: #191b1f;
     border-color: #24272c;
     color: #5d6570;
+}
+
+/* Instance backup dialog */
+
+QDialog#BackupDialog {
+    background-color: #16181c;
+}
+
+QLabel#backupTitle {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#backupHint,
+QLabel#backupEmpty {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
+QListWidget#backupList {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+    padding: 6px;
+    color: #e8edf2;
+    outline: 0;
+}
+
+QListWidget#backupList::item {
+    padding: 8px 10px;
+    border-radius: 10px;
+    margin: 2px 0px;
+}
+
+QListWidget#backupList::item:selected {
+    background-color: rgba(27, 217, 106, 0.16);
+    color: #ffffff;
 }
 
 /* Account login dialog */

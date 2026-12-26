@@ -355,6 +355,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         brandLabel->setObjectName("modrinthBrand");
         headerLayout->addWidget(brandLabel);
         headerLayout->addStretch(1);
+        m_headerAccountButton = new QToolButton(m_modrinthHeader);
+        m_headerAccountButton->setObjectName("modrinthAccountButton");
+        m_headerAccountButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        m_headerAccountButton->setIconSize(QSize(20, 20));
+        m_headerAccountButton->setFocusPolicy(Qt::NoFocus);
+        headerLayout->addWidget(m_headerAccountButton);
         m_modrinthHeader->setVisible(false);
 
         m_instanceContentLayout->addWidget(m_modrinthHeader);
@@ -430,6 +436,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     ui->accountsMenu->setStyleSheet("QMenu { menu-scrollable: 1; }");
 
     repopulateAccountsMenu();
+    m_headerAccountButton->setDefaultAction(ui->actionAccountsButton);
+    m_headerAccountButton->setPopupMode(QToolButton::InstantPopup);
 
     // Update the menu when the active account changes.
     // Shouldn't have to use lambdas here like this, but if I don't, the compiler throws a fit.
@@ -1478,6 +1486,9 @@ void MainWindow::applyExperimentalStyle()
         launchButton->style()->polish(launchButton);
         launchButton->updateGeometry();
         launchButton->update();
+    }
+    if (auto* accountButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton))) {
+        accountButton->setVisible(!enabled);
     }
 
     if (enabled) {

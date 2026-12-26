@@ -261,6 +261,7 @@ class MainWindow : public QMainWindow {
     QWidget* m_instanceContent = nullptr;
     QVBoxLayout* m_instanceContentLayout = nullptr;
     QWidget* m_modrinthHeader = nullptr;
+    QToolButton* m_headerAccountButton = nullptr;
     QLabel* m_modrinthRailBrand = nullptr;
     QAction* m_railBrandAction = nullptr;
     bool m_modrinthApplied = false;
