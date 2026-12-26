@@ -45,6 +45,7 @@
 
 #include "net/NetUtils.h"
 #include "ui/InstanceWindow.h"
+#include "ui/dialogs/CrashReportDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/ProfileSelectDialog.h"
@@ -54,7 +55,9 @@
 #include <QCheckBox>
 #include <QInputDialog>
 #include <QList>
+#include <QPointer>
 #include <QPushButton>
+#include <QTimer>
 #include <utility>
 
 #include "BuildConfig.h"
@@ -496,10 +499,22 @@ void LaunchController::onSucceeded()
 
 void LaunchController::onFailed(QString reason)
 {
+    const bool gameCrashed = reason == tr("Game crashed.");
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }
     emitFailed(std::move(reason));
+    if (gameCrashed && APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool()) {
+        QPointer<MinecraftInstance> instance(m_instance);
+        QPointer<QWidget> parent(m_parentWidget);
+        QTimer::singleShot(0, APPLICATION, [instance, parent] {
+            if (!instance) {
+                return;
+            }
+            CrashReportDialog dialog(instance, parent);
+            dialog.exec();
+        });
+    }
 }
 
 void LaunchController::onProgressRequested(Task* task) const

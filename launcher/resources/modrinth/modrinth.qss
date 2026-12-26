@@ -646,6 +646,39 @@ QListWidget#backupList::item:selected {
     color: #ffffff;
 }
 
+/* Crash helper dialog */
+
+QDialog#CrashReportDialog {
+    background-color: #16181c;
+}
+
+QLabel#crashTitle {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#crashSubtitle {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
+QFrame#crashCard {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+}
+
+QLabel#crashMessage {
+    color: #f2f5f8;
+    font-size: 15px;
+}
+
+QLabel#crashDetail {
+    color: #96a2b0;
+    font-size: 12px;
+}
+
 /* Account login dialog */
 
 QDialog#MSALoginDialog QLabel#orLabel {
