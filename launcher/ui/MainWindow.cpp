@@ -71,6 +71,7 @@
 #include <QStyle>
 #include <QTextEdit>
 #include <QToolBar>
+#include <QDateTime>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -1555,8 +1556,33 @@ void MainWindow::updateHeaderPlayButton()
             last = instance;
         }
     }
-    m_headerPlayButton->setEnabled(last != nullptr);
-    m_headerPlayButton->setToolTip(last ? tr("Продолжить: %1").arg(last->name()) : tr("Нет экземпляров для запуска"));
+    if (!last) {
+        m_headerPlayButton->setEnabled(false);
+        m_headerPlayButton->setText(tr("Продолжить"));
+        m_headerPlayButton->setToolTip(tr("Нет экземпляров для запуска"));
+        return;
+    }
+
+    QString shownName = last->name();
+    if (shownName.size() > 24) {
+        shownName = shownName.left(23) + "…";
+    }
+    m_headerPlayButton->setEnabled(true);
+    m_headerPlayButton->setText(tr("Продолжить: %1").arg(shownName));
+
+    QStringList tip;
+    tip << tr("Запустить: %1").arg(last->name());
+    if (last->lastLaunch() > 0) {
+        tip << tr("Последний запуск: %1")
+                   .arg(QDateTime::fromMSecsSinceEpoch(last->lastLaunch()).toString("dd.MM.yyyy HH:mm"));
+    }
+    if (last->lastTimePlayed() > 0) {
+        tip << tr("В прошлый раз: %1").arg(Time::prettifyDuration(last->lastTimePlayed(), false));
+    }
+    if (last->totalTimePlayed() > 0) {
+        tip << tr("Всего наиграно: %1").arg(Time::prettifyDuration(last->totalTimePlayed(), false));
+    }
+    m_headerPlayButton->setToolTip(tip.join('\n'));
 }
 
 void MainWindow::launchLastPlayedInstance()
@@ -1916,6 +1942,7 @@ void MainWindow::instanceDataChanged(const QModelIndex& topLeft, const QModelInd
     if (test.contains(current)) {
         instanceChanged(current, current);
     }
+    updateHeaderPlayButton();
 }
 
 void MainWindow::selectionBad()
