@@ -372,7 +372,7 @@ Section "@Launcher_DisplayName@"
 
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@.exe /F'
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM elyprismlauncher.exe /F'
-nsExec::Exec /TIMEOUT=2000 'TaskKill /IM pineconemc.exe /F'
+nsExec::Exec /TIMEOUT=2000 'TaskKill /IM afroralauncher.exe /F'
 
   SetOutPath $INSTDIR
 
@@ -474,7 +474,7 @@ Section "Uninstall"
 
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@.exe /F'
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM elyprismlauncher.exe /F'
-nsExec::Exec /TIMEOUT=2000 'TaskKill /IM pineconemc.exe /F'
+nsExec::Exec /TIMEOUT=2000 'TaskKill /IM afroralauncher.exe /F'
 
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
   DeleteRegKey HKCU SOFTWARE\@Launcher_CommonName@

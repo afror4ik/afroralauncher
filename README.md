@@ -1,18 +1,16 @@
 # Afrora Launcher
 
-**Afrora Launcher** — ребрендированный форк [PineconeMC](https://github.com/ElyPrismLauncher/Launcher) 12.0.0,
-который сам является форком [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher).
+**Afrora Launcher** — ребрендированный форк [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) 12.0.0.
 Добавляет поддержку аккаунтов и скинов Ely.by, офлайн-аккаунты и улучшенный сборщик мусора.
 
-- Исходный код PineconeMC заморожен (последний релиз 12.0.0), этот форк — только смена бренда:
-  название, иконка, `afroralauncher.exe`, `afroralauncher.cfg`, сообщение о прекращении поддержки убрано, автообновление отключено.
-- Бэкенды (метаданные, Ely.by OAuth, CurseForge/Modrinth) остались прежними, поэтому аккаунты и инстансы работают как раньше.
-- Конфиг `pineconemc.cfg` и данные из портативной установки подхватываются автоматически.
+- Название, иконка, `afroralauncher.exe`, `afroralauncher.cfg`, автообновление отключено.
+- Бэкенды (метаданные, Ely.by OAuth, CurseForge/Modrinth) работают как раньше.
+- Данные из портативной установки и конфиг `afroralauncher.cfg` подхватываются автоматически.
 
 ## Лицензия
 
-GPL-3.0-only. Оригинальные копирайты PineconeMC, Prism Launcher, PolyMC и MultiMC Contributors сохранены.
-Проект не аффилирован с Prism Launcher, PineconeMC или Ely.by.
+GPL-3.0-only. Оригинальные копирайты Prism Launcher, PolyMC и MultiMC Contributors сохранены.
+Проект не аффилирован с Prism Launcher или Ely.by.
 
 ## Сборка (Windows, MSVC + Qt 6.11.2 + vcpkg)
 
