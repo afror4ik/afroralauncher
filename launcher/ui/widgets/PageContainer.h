@@ -52,6 +52,8 @@ class QListView;
 class QLineEdit;
 class QStackedLayout;
 class QGridLayout;
+class QVBoxLayout;
+class QFrame;
 
 class PageContainer : public QWidget, public BasePageContainer {
     Q_OBJECT
@@ -90,7 +92,14 @@ class PageContainer : public QWidget, public BasePageContainer {
 
     void changeEvent(QEvent*) override;
 
-    void hidePageList() { m_pageList->hide(); }
+    void hidePageList()
+    {
+        if (m_sidebarFrame) {
+            m_sidebarFrame->hide();
+        } else {
+            m_pageList->hide();
+        }
+    }
 
    private:
     void createUI();
@@ -115,5 +124,10 @@ class PageContainer : public QWidget, public BasePageContainer {
     QStackedLayout* m_pageStack;
     QListView* m_pageList;
     QLabel* m_header;
-    QGridLayout* m_layout;
+    QGridLayout* m_layout = nullptr;
+    QFrame* m_sidebarFrame = nullptr;
+    QVBoxLayout* m_contentLayout = nullptr;
+    QFrame* m_footerFrame = nullptr;
+    QVBoxLayout* m_footerLayout = nullptr;
+    bool m_footerAdded = false;
 };

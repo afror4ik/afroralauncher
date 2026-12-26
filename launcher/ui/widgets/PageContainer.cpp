@@ -40,15 +40,19 @@
 #include "PageContainer_p.h"
 
 #include <QDialogButtonBox>
+#include <QFrame>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSortFilterProxyModel>
 #include <QStackedLayout>
 #include <QStyledItemDelegate>
 #include <QUrl>
+#include <QVBoxLayout>
 #include <utility>
 
 #include "settings/SettingsObject.h"
@@ -107,6 +111,9 @@ PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, 
     m_pageList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_pageList->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
     m_pageList->setModel(m_proxyModel);
+    if (m_sidebarFrame) {
+        m_sidebarFrame->setFixedWidth(qBound(190, m_pageList->sizeHint().width() + 24, 250));
+    }
     connect(m_pageList->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &PageContainer::currentChanged);
     m_pageStack->setStackingMode(QStackedLayout::StackOne);
     m_pageList->setFocus();
@@ -163,7 +170,9 @@ void PageContainer::createUI()
 {
     m_pageStack = new QStackedLayout;
     m_pageList = new PageView;
+    m_pageList->setObjectName(QStringLiteral("pageSidebarList"));
     m_header = new QLabel();
+    m_header->setObjectName(QStringLiteral("pageHeading"));
 
     QFont headerLabelFont = m_header->font();
     headerLabelFont.setBold(true);
@@ -173,22 +182,78 @@ void PageContainer::createUI()
     }
     m_header->setFont(headerLabelFont);
 
-    auto* headerHLayout = new QHBoxLayout;
-    const int leftMargin = APPLICATION->style()->pixelMetric(QStyle::PM_LayoutLeftMargin);
-    headerHLayout->addSpacerItem(new QSpacerItem(leftMargin, 0, QSizePolicy::Fixed, QSizePolicy::Ignored));
-    headerHLayout->addWidget(m_header);
-    headerHLayout->setContentsMargins(0, 6, 0, 0);
-
     m_pageStack->setContentsMargins(0, 0, 0, 0);
     m_pageStack->addWidget(new QWidget(this));
 
-    m_layout = new QGridLayout;
-    m_layout->addLayout(headerHLayout, 0, 1, 1, 1);
-    m_layout->addWidget(m_pageList, 0, 0, 3, 1);
-    m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
-    m_layout->setColumnStretch(1, 4);
-    m_layout->setContentsMargins(0, 0, 0, 0);
-    setLayout(m_layout);
+    if (!APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool()) {
+        auto* headerHLayout = new QHBoxLayout;
+        const int leftMargin = APPLICATION->style()->pixelMetric(QStyle::PM_LayoutLeftMargin);
+        headerHLayout->addSpacerItem(new QSpacerItem(leftMargin, 0, QSizePolicy::Fixed, QSizePolicy::Ignored));
+        headerHLayout->addWidget(m_header);
+        headerHLayout->setContentsMargins(0, 6, 0, 0);
+
+        m_layout = new QGridLayout;
+        m_layout->addLayout(headerHLayout, 0, 1, 1, 1);
+        m_layout->addWidget(m_pageList, 0, 0, 3, 1);
+        m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
+        m_layout->setColumnStretch(1, 4);
+        m_layout->setContentsMargins(0, 0, 0, 0);
+        setLayout(m_layout);
+        return;
+    }
+
+    m_pageList->setProperty("_afroraCard", true);
+    m_pageList->setFrameShape(QFrame::NoFrame);
+
+    auto* rootLayout = new QHBoxLayout(this);
+    rootLayout->setContentsMargins(14, 14, 14, 14);
+    rootLayout->setSpacing(14);
+
+    m_sidebarFrame = new QFrame(this);
+    m_sidebarFrame->setObjectName(QStringLiteral("pageSidebar"));
+    auto* sidebarLayout = new QVBoxLayout(m_sidebarFrame);
+    sidebarLayout->setContentsMargins(8, 8, 8, 8);
+    sidebarLayout->setSpacing(0);
+    sidebarLayout->addWidget(m_pageList);
+    rootLayout->addWidget(m_sidebarFrame);
+
+    auto* contentFrame = new QFrame(this);
+    contentFrame->setObjectName(QStringLiteral("pageContent"));
+    m_contentLayout = new QVBoxLayout(contentFrame);
+    m_contentLayout->setContentsMargins(18, 16, 18, 16);
+    m_contentLayout->setSpacing(12);
+
+    auto* headingRow = new QHBoxLayout;
+    headingRow->setContentsMargins(0, 0, 0, 0);
+    headingRow->setSpacing(0);
+    headingRow->addWidget(m_header);
+    headingRow->addStretch(1);
+    m_contentLayout->addLayout(headingRow);
+
+    auto* headerLine = new QFrame(contentFrame);
+    headerLine->setObjectName(QStringLiteral("pageHeaderLine"));
+    headerLine->setFixedHeight(1);
+    m_contentLayout->addWidget(headerLine);
+
+    auto* pageScroll = new QScrollArea(contentFrame);
+    pageScroll->setObjectName(QStringLiteral("pageScroll"));
+    pageScroll->setFrameShape(QFrame::NoFrame);
+    pageScroll->setWidgetResizable(true);
+    pageScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* pageHost = new QWidget(pageScroll);
+    pageHost->setObjectName(QStringLiteral("pageHost"));
+    pageHost->setLayout(m_pageStack);
+    pageScroll->setWidget(pageHost);
+    m_contentLayout->addWidget(pageScroll, 1);
+
+    m_footerFrame = new QFrame(contentFrame);
+    m_footerFrame->setObjectName(QStringLiteral("pageFooter"));
+    m_footerLayout = new QVBoxLayout(m_footerFrame);
+    m_footerLayout->setContentsMargins(0, 10, 0, 0);
+    m_footerLayout->setSpacing(0);
+
+    rootLayout->addWidget(contentFrame, 1);
+    setLayout(rootLayout);
 }
 
 void PageContainer::retranslate()
@@ -204,12 +269,28 @@ void PageContainer::retranslate()
 
 void PageContainer::addButtons(QWidget* buttons)
 {
-    m_layout->addWidget(buttons, 2, 1, 1, 2);
+    if (m_layout) {
+        m_layout->addWidget(buttons, 2, 1, 1, 2);
+        return;
+    }
+    if (!m_footerAdded) {
+        m_contentLayout->addWidget(m_footerFrame);
+        m_footerAdded = true;
+    }
+    m_footerLayout->addWidget(buttons);
 }
 
 void PageContainer::addButtons(QLayout* buttons)
 {
-    m_layout->addLayout(buttons, 2, 1, 1, 2);
+    if (m_layout) {
+        m_layout->addLayout(buttons, 2, 1, 1, 2);
+        return;
+    }
+    if (!m_footerAdded) {
+        m_contentLayout->addWidget(m_footerFrame);
+        m_footerAdded = true;
+    }
+    m_footerLayout->addLayout(buttons);
 }
 
 void PageContainer::useSidebarStyle(bool sidebar)

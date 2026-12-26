@@ -330,6 +330,97 @@ QPushButton:flat {
     border-color: transparent;
 }
 
+/* Paged windows (settings, new instance, instance edit, installer dialogs) */
+
+QFrame#pageSidebar {
+    background-color: #131519;
+    border: 1px solid #24272d;
+    border-radius: 14px;
+}
+
+QFrame#pageContent {
+    background-color: #1a1c21;
+    border: 1px solid #2d3037;
+    border-radius: 14px;
+}
+
+/* Page widgets that are themselves QMainWindows (account list, instance pages) */
+QMainWindow#AccountListPage,
+QMainWindow#WorldListPage,
+QMainWindow#VersionPage,
+QMainWindow#ServersPage,
+QMainWindow#ScreenshotsPage,
+QMainWindow#ExternalResourcesPage {
+    background-color: #1a1c21;
+}
+
+QLabel#pageHeading {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 700;
+    padding: 1px 2px;
+}
+
+QFrame#pageHeaderLine {
+    background-color: #2d3037;
+    border: none;
+    max-height: 1px;
+}
+
+QFrame#pageFooter {
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid #262a30;
+}
+
+QScrollArea#pageScroll,
+QWidget#pageHost,
+QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+    border: none;
+}
+
+QScrollArea#pageScroll > QWidget#qt_scrollarea_viewport,
+QScrollArea > QWidget#qt_scrollarea_viewport {
+    background-color: transparent;
+}
+
+QListView#pageSidebarList {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 2px;
+}
+
+QListView#pageSidebarList::item {
+    color: #b0bac5;
+    border-radius: 9px;
+    padding: 6px 8px;
+    margin: 1px 0px;
+}
+
+QListView#pageSidebarList::item:hover {
+    background-color: #1d2025;
+    color: #ffffff;
+}
+
+QListView#pageSidebarList::item:selected {
+    background-color: rgba(27, 217, 106, 0.16);
+    color: #eafff2;
+}
+
+/* Modrinth & Flame project description */ 
+
+ProjectDescriptionPage {
+    background-color: #16181c;
+    color: #cad0d7;
+    border: 1px solid #2d3037;
+    border-radius: 12px;
+    padding: 6px;
+    selection-background-color: rgba(27, 217, 106, 0.25);
+    selection-color: #ffffff;
+}
+
 /* Command links (instance settings -> global settings, etc.) */
 
 QCommandLinkButton {
