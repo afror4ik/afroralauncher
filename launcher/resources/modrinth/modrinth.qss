@@ -450,11 +450,93 @@ QFrame#settingsHeaderLine {
 QWidget#settingsContent QGroupBox {
     background-color: #1b1d22;
     border: 1px solid #2c3037;
-    border-radius: 14px;
+    border-radius: 16px;
+    margin-top: 0px;
+    padding: 32px 14px 14px 14px;
 }
 
 QWidget#settingsContent QGroupBox::title {
+    subcontrol-origin: padding;
+    subcontrol-position: top left;
+    left: 14px;
+    top: 10px;
+    padding: 0px;
+    color: #f2f5f8;
+    font-size: 14px;
+    font-weight: 700;
+    background-color: transparent;
+}
+
+QWidget#settingsContent QTabWidget::pane {
+    background-color: transparent;
+    border: none;
+    top: 0px;
+}
+
+QWidget#settingsContent QTabBar::tab {
+    background-color: transparent;
+    color: #96a2b0;
+    border: 1px solid #2c3037;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    padding: 6px 14px;
+    margin: 0px 6px 10px 0px;
+    font-weight: 600;
+}
+
+QWidget#settingsContent QTabBar::tab:hover {
+    background-color: #1d1f23;
+    color: #ffffff;
+}
+
+QWidget#settingsContent QTabBar::tab:selected {
+    background-color: rgba(27, 217, 106, 0.16);
+    border-color: #0e6d35;
+    color: #eafff2;
+}
+
+QWidget#settingsContent QAbstractItemView {
     background-color: #1b1d22;
+    alternate-background-color: #1f2228;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+}
+
+QWidget#settingsContent QHeaderView::section {
+    background-color: transparent;
+    color: #8b96a5;
+    font-weight: 600;
+    border: none;
+    border-bottom: 1px solid #2c3037;
+    padding: 8px 10px;
+}
+
+QWidget#settingsContent QToolBar {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+    spacing: 3px;
+    padding: 10px;
+}
+
+QWidget#settingsContent QToolBar QToolButton {
+    color: #cad0d7;
+    text-align: left;
+    border-radius: 8px;
+    padding: 7px 10px;
+}
+
+QWidget#settingsContent QToolBar QToolButton:hover {
+    background-color: #27292e;
+    color: #ffffff;
+}
+
+QWidget#settingsContent QToolBar::separator {
+    background-color: #2d3037;
+    height: 1px;
+    margin: 5px 4px;
 }
 
 /* Modrinth & Flame project description */ 
