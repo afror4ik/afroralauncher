@@ -941,7 +941,7 @@ void MainWindow::updateCatState()
         catVisible = false;
     }
 
-    ui->actionCAT->setVisible(catEnabled);
+    ui->actionCAT->setVisible(catEnabled && settings->get("CatButtonVisible").toBool());
     ui->actionCAT->setChecked(catVisible);
     setCatBackground(catVisible);
 }

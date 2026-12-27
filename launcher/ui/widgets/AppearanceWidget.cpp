@@ -37,16 +37,23 @@
 #include "AppearanceWidget.h"
 #include "ui_AppearanceWidget.h"
 
-#include <DesktopServices.h>
+#include <QApplication>
 #include <QGraphicsOpacityEffect>
 #include <QPainter>
 #include <QPixmap>
+#include <QSignalBlocker>
 #include "BuildConfig.h"
+#include "ui/themes/CatPack.h"
+#include "ui/themes/IconTheme.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 
 #include <Application.h>
 #include "settings/SettingsObject.h"
+
+namespace {
+const QString kExperimentalStyleId = QStringLiteral("__afrora_experimental__");
+}
 
 AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     : QWidget(parent), m_ui(new Ui::AppearanceWidget), m_themesOnly(themesOnly)
@@ -84,7 +91,6 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     if (themesOnly) {
         m_ui->catPackLabel->hide();
         m_ui->catPackComboBox->hide();
-        m_ui->catPackFolder->hide();
         m_ui->accentColorLabel->hide();
         m_ui->accentColorComboBox->hide();
         m_ui->settingsBox->hide();
@@ -107,18 +113,11 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catPackComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyCatTheme);
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
 
-    m_ui->modrinthStyleCheckBox->setChecked(APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool());
-    m_ui->accentColorComboBox->setEnabled(m_ui->modrinthStyleCheckBox->isChecked());
-    connect(m_ui->modrinthStyleCheckBox, &QCheckBox::toggled, this, [](bool checked) {
-        auto settings = APPLICATION->settings();
-        if (settings->get("ExperimentalModrinthStyle").toBool() != checked) {
-            settings->set("ExperimentalModrinthStyle", checked);
-            APPLICATION->themeManager()->applyCurrentlySelectedTheme();
-        }
-    });
-    connect(m_ui->modrinthStyleCheckBox, &QCheckBox::toggled, m_ui->accentColorComboBox, &QWidget::setEnabled);
     connect(m_ui->accentColorComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
         auto settings = APPLICATION->settings();
+        if (!settings->get("ExperimentalModrinthStyle").toBool()) {
+            return;
+        }
         const QString color = m_ui->accentColorComboBox->itemData(index).toString();
         if (settings->get("AccentColor").toString() != color) {
             settings->set("AccentColor", color);
@@ -126,13 +125,6 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         }
     });
 
-    connect(m_ui->iconsFolder, &QPushButton::clicked, this,
-            [] { DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path()); });
-    connect(m_ui->widgetStyleFolder, &QPushButton::clicked, this,
-            [] { DesktopServices::openPath(APPLICATION->themeManager()->getApplicationThemesFolder().path()); });
-    connect(m_ui->catPackFolder, &QPushButton::clicked, this,
-            [] { DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path()); });
-    connect(m_ui->reloadThemesButton, &QPushButton::pressed, this, &AppearanceWidget::loadThemeSettings);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -155,7 +147,6 @@ void AppearanceWidget::applySettings()
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
     settings->set("CatButtonVisible", !m_ui->hideCatButtonCheckBox->isChecked());
-    settings->set("ExperimentalModrinthStyle", m_ui->modrinthStyleCheckBox->isChecked());
     settings->set("AccentColor", m_ui->accentColorComboBox->currentData().toString());
 }
 
@@ -179,7 +170,6 @@ void AppearanceWidget::loadSettings()
     auto catFit = settings->get("CatFit").toString();
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);
     m_ui->hideCatButtonCheckBox->setChecked(!settings->get("CatButtonVisible").toBool());
-    m_ui->modrinthStyleCheckBox->setChecked(settings->get("ExperimentalModrinthStyle").toBool());
     const int accentIndex = m_ui->accentColorComboBox->findData(settings->get("AccentColor").toString());
     m_ui->accentColorComboBox->setCurrentIndex(accentIndex < 0 ? 0 : accentIndex);
 }
@@ -203,14 +193,61 @@ void AppearanceWidget::applyIconTheme(int index)
 void AppearanceWidget::applyWidgetTheme(int index)
 {
     auto settings = APPLICATION->settings();
-    auto originalAppTheme = settings->get("ApplicationTheme").toString();
-    auto newAppTheme = m_ui->widgetStyleComboBox->itemData(index).toString();
-    if (originalAppTheme != newAppTheme) {
-        settings->set("ApplicationTheme", newAppTheme);
+    const QString selected = m_ui->widgetStyleComboBox->itemData(index).toString();
+    const bool experimental = selected == kExperimentalStyleId;
+    bool changed = false;
+    if (settings->get("ExperimentalModrinthStyle").toBool() != experimental) {
+        settings->set("ExperimentalModrinthStyle", experimental);
+        changed = true;
+    }
+    if (!experimental) {
+        const QString originalAppTheme = settings->get("ApplicationTheme").toString();
+        if (originalAppTheme != selected) {
+            settings->set("ApplicationTheme", selected);
+            changed = true;
+        }
+    }
+    updateExperimentalControls();
+    if (changed) {
         APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    }
+    if (syncIconThemeWithPalette()) {
+        APPLICATION->themeManager()->setIconTheme(APPLICATION->settings()->get("IconTheme").toString());
     }
 
     updateConsolePreview();
+}
+
+void AppearanceWidget::updateExperimentalControls()
+{
+    const bool visible = !m_themesOnly && m_ui->widgetStyleComboBox->currentData().toString() == kExperimentalStyleId;
+    m_ui->accentColorLabel->setVisible(visible);
+    m_ui->accentColorComboBox->setVisible(visible);
+}
+
+bool AppearanceWidget::syncIconThemeWithPalette()
+{
+    auto* settings = APPLICATION->settings();
+    const QString icon = settings->get("IconTheme").toString();
+    const bool lightBackground = QApplication::palette().color(QPalette::Window).lightnessF() > 0.5;
+    QString target;
+    if (lightBackground) {
+        if (icon == "Afrora" || icon == "pe_light") {
+            target = "pe_dark";
+        }
+    } else if (icon == "pe_dark") {
+        target = m_ui->iconsComboBox->findData(QStringLiteral("Afrora")) >= 0 ? QStringLiteral("Afrora") : QStringLiteral("pe_light");
+    }
+    if (target.isEmpty() || target == icon) {
+        return false;
+    }
+    settings->set("IconTheme", target);
+    const int index = m_ui->iconsComboBox->findData(target);
+    if (index >= 0) {
+        const QSignalBlocker blocker(m_ui->iconsComboBox);
+        m_ui->iconsComboBox->setCurrentIndex(index);
+    }
+    return true;
 }
 
 void AppearanceWidget::applyCatTheme(int index)
@@ -240,31 +277,87 @@ void AppearanceWidget::loadThemeSettings()
 
     SettingsObject* settings = APPLICATION->settings();
 
+    // Only a small, curated set of appearance choices is exposed; legacy/custom duplicates stay hidden.
     const QString currentIconTheme = settings->get("IconTheme").toString();
     const auto iconThemes = APPLICATION->themeManager()->getValidIconThemes();
-
-    for (int i = 0; i < iconThemes.count(); ++i) {
-        const IconTheme* theme = iconThemes[i];
-
-        QIcon iconForComboBox = QIcon(theme->path() + "/scalable/settings");
-        m_ui->iconsComboBox->addItem(iconForComboBox, theme->name(), theme->id());
-
-        if (currentIconTheme == theme->id())
-            m_ui->iconsComboBox->setCurrentIndex(i);
+    bool iconMatched = false;
+    for (const QString& id : { "Afrora", "pe_colored", "pe_dark" }) {
+        IconTheme* found = nullptr;
+        for (IconTheme* theme : iconThemes) {
+            if (theme->id() == id) {
+                found = theme;
+                break;
+            }
+        }
+        if (!found) {
+            continue;
+        }
+        const int row = m_ui->iconsComboBox->count();
+        m_ui->iconsComboBox->addItem(QIcon(found->path() + "/scalable/settings"), found->name(), found->id());
+        if (currentIconTheme == found->id()) {
+            m_ui->iconsComboBox->setCurrentIndex(row);
+            iconMatched = true;
+        }
+    }
+    bool iconsChanged = false;
+    if (!iconMatched) {
+        int fallback = m_ui->iconsComboBox->findData(QStringLiteral("Afrora"));
+        if (fallback < 0) {
+            fallback = m_ui->iconsComboBox->findData(QStringLiteral("pe_colored"));
+        }
+        if (fallback >= 0) {
+            m_ui->iconsComboBox->setCurrentIndex(fallback);
+            settings->set("IconTheme", m_ui->iconsComboBox->itemData(fallback).toString());
+            iconsChanged = true;
+        }
     }
 
     const QString currentTheme = settings->get("ApplicationTheme").toString();
-    auto themes = APPLICATION->themeManager()->getValidApplicationThemes();
-    for (int i = 0; i < themes.count(); ++i) {
-        ITheme* theme = themes[i];
+    const auto themes = APPLICATION->themeManager()->getValidApplicationThemes();
+    bool themeMatched = false;
+    for (const QString& id : { "system", "dark", "bright" }) {
+        ITheme* found = nullptr;
+        for (ITheme* theme : themes) {
+            if (theme->id() == id) {
+                found = theme;
+                break;
+            }
+        }
+        if (!found) {
+            continue;
+        }
+        const int row = m_ui->widgetStyleComboBox->count();
+        m_ui->widgetStyleComboBox->addItem(found->name(), found->id());
+        if (!found->tooltip().isEmpty()) {
+            m_ui->widgetStyleComboBox->setItemData(row, found->tooltip(), Qt::ToolTipRole);
+        }
+        if (currentTheme == found->id()) {
+            m_ui->widgetStyleComboBox->setCurrentIndex(row);
+            themeMatched = true;
+        }
+    }
+    const int experimentalIndex = m_ui->widgetStyleComboBox->count();
+    m_ui->widgetStyleComboBox->addItem(tr("Experimental style"), kExperimentalStyleId);
+    m_ui->widgetStyleComboBox->setItemData(
+        experimentalIndex, tr("Changes the launcher layout, instance cards and colors to an alternative experimental design."),
+        Qt::ToolTipRole);
 
-        m_ui->widgetStyleComboBox->addItem(theme->name(), theme->id());
-
-        if (!theme->tooltip().isEmpty())
-            m_ui->widgetStyleComboBox->setItemData(i, theme->tooltip(), Qt::ToolTipRole);
-
-        if (currentTheme == theme->id())
-            m_ui->widgetStyleComboBox->setCurrentIndex(i);
+    const bool experimental = settings->get("ExperimentalModrinthStyle").toBool();
+    bool themeChanged = false;
+    if (experimental) {
+        m_ui->widgetStyleComboBox->setCurrentIndex(experimentalIndex);
+    } else if (!themeMatched) {
+        const QString fallbackId = QApplication::palette().color(QPalette::Window).lightnessF() > 0.5 ? QStringLiteral("bright")
+                                                                                                     : QStringLiteral("dark");
+        int fallback = m_ui->widgetStyleComboBox->findData(fallbackId);
+        if (fallback < 0) {
+            fallback = 0;
+        }
+        if (fallback >= 0) {
+            m_ui->widgetStyleComboBox->setCurrentIndex(fallback);
+            settings->set("ApplicationTheme", m_ui->widgetStyleComboBox->itemData(fallback).toString());
+            themeChanged = true;
+        }
     }
 
     if (!m_themesOnly) {
@@ -284,6 +377,13 @@ void AppearanceWidget::loadThemeSettings()
     m_ui->iconsComboBox->blockSignals(false);
     m_ui->widgetStyleComboBox->blockSignals(false);
     m_ui->catPackComboBox->blockSignals(false);
+    updateExperimentalControls();
+    if (iconsChanged || themeChanged) {
+        APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    }
+    if (syncIconThemeWithPalette()) {
+        APPLICATION->themeManager()->setIconTheme(APPLICATION->settings()->get("IconTheme").toString());
+    }
 }
 
 void AppearanceWidget::updateConsolePreview()

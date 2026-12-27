@@ -48,6 +48,8 @@ class AppearanceWidget : public QWidget {
     void applyWidgetTheme(int index);
     void applyCatTheme(int index);
     void loadThemeSettings();
+    void updateExperimentalControls();
+    bool syncIconThemeWithPalette();
 
     void updateConsolePreview();
     void updateCatPreview();

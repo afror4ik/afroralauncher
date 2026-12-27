@@ -13,10 +13,9 @@ AfroraTranslator::AfroraTranslator(QObject* parent) : QTranslator(parent)
           QString::fromUtf8("Получить API-ключ CurseForge из официального приложения") },
         { "Note: you probably don't need to set this if logging in via Ely.by Authentication already works.",
           QString::fromUtf8("Примечание: скорее всего, это не нужно, если вход через аутентификацию Ely.by уже работает.") },
-        { "Changes the launcher layout, instance cards and colors to an alternative experimental design. Overrides the "
-          "selected theme while enabled.",
-          QString::fromUtf8("Меняет компоновку лаунчера, карточки экземпляров и цвета на альтернативный экспериментальный дизайн. "
-                            "Пока включено, заменяет выбранную тему.") },
+        { "Changes the launcher layout, instance cards and colors to an alternative experimental design.",
+          QString::fromUtf8("Меняет компоновку лаунчера, карточки экземпляров и цвета на альтернативный экспериментальный дизайн.") },
+        { "Appearance:", QString::fromUtf8("Оформление:") },
         { "Experimental style", QString::fromUtf8("Экспериментальный стиль") },
         { "Hide cat button", QString::fromUtf8("Скрыть кнопку с котом") },
         { "Logging in with Ely.by account.", QString::fromUtf8("Вход в аккаунт Ely.by.") },

@@ -31,6 +31,7 @@
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
 #include "ui/themes/DarkTheme.h"
+#include "ui/themes/HintOverrideProxyStyle.h"
 #include "ui/themes/SystemTheme.h"
 
 #include "Application.h"
@@ -264,78 +265,81 @@ void ThemeManager::setIconTheme(const QString& name)
 
 void ThemeManager::setApplicationTheme(const QString& name, bool initial)
 {
-    auto systemPalette = qApp->palette();
-    auto themeIter = m_themes.find(name);
-    if (themeIter != m_themes.end()) {
-        auto& theme = themeIter->second;
-        themeDebugLog() << "applying theme" << theme->name();
-        theme->apply(initial);
-        if (APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool()) {
-            QColor accent(APPLICATION->settings()->get("AccentColor").toString());
-            if (!accent.isValid()) {
-                accent = QColor("#1bd96a");
-            }
-            auto mix = [](const QColor& a, const QColor& b, qreal t) {
-                return QColor(qRound(a.red() + (b.red() - a.red()) * t), qRound(a.green() + (b.green() - a.green()) * t),
-                              qRound(a.blue() + (b.blue() - a.blue()) * t));
-            };
-            const QColor accentHover = mix(accent, Qt::white, 0.14);
-            const QColor accentPressed = mix(accent, Qt::black, 0.13);
-            const QColor accentSoft = mix(accent, Qt::white, 0.45);
-            const QColor accentLight = mix(accent, Qt::white, 0.82);
-            const QColor accentBorder = mix(accent, Qt::black, 0.5);
+    const bool experimental = APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool();
+    if (experimental) {
+        themeDebugLog() << "applying experimental Modrinth-style design";
+        // The experimental design is self-contained and must not inherit QSS or widget styles from the selected theme.
+        QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create("Fusion")));
+        QDir::setSearchPaths("theme", QStringList());
 
-            QPalette palette;
-            palette.setColor(QPalette::Window, QColor("#0e0f12"));
-            palette.setColor(QPalette::WindowText, QColor("#e8edf2"));
-            palette.setColor(QPalette::Base, QColor("#16181c"));
-            palette.setColor(QPalette::AlternateBase, QColor("#1a1c20"));
-            palette.setColor(QPalette::ToolTipBase, QColor("#1d1f23"));
-            palette.setColor(QPalette::ToolTipText, QColor("#e8edf2"));
-            palette.setColor(QPalette::Text, QColor("#e8edf2"));
-            palette.setColor(QPalette::Button, QColor("#1d1f23"));
-            palette.setColor(QPalette::ButtonText, QColor("#e8edf2"));
-            palette.setColor(QPalette::BrightText, QColor("#ffffff"));
-            palette.setColor(QPalette::Light, QColor("#2b3038"));
-            palette.setColor(QPalette::Midlight, QColor("#242830"));
-            palette.setColor(QPalette::Mid, QColor("#1f2329"));
-            palette.setColor(QPalette::Dark, QColor("#0a0b0e"));
-            palette.setColor(QPalette::Shadow, QColor("#000000"));
-            palette.setColor(QPalette::Highlight, accent);
-            palette.setColor(QPalette::HighlightedText, QColor("#0d1116"));
-            palette.setColor(QPalette::Link, accent);
-            palette.setColor(QPalette::LinkVisited, accentSoft);
-            palette.setColor(QPalette::PlaceholderText, QColor("#6f7884"));
-            palette = ITheme::fadeInactive(palette, 0.45, QColor("#0e0f12"));
-            QApplication::setPalette(palette);
-
-            QString style = theme->appStyleSheet();
-            QFile qss(":/modrinth/modrinth.qss");
-            if (qss.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                QString modrinth = QString::fromUtf8(qss.readAll());
-                modrinth.replace("#1bd96a", accent.name());
-                modrinth.replace("#35e37f", accentHover.name());
-                modrinth.replace("#15b859", accentPressed.name());
-                modrinth.replace("#7de3a9", accentSoft.name());
-                modrinth.replace("#eafff2", accentLight.name());
-                modrinth.replace("#d7ffeb", accentLight.name());
-                modrinth.replace("#0e6d35", accentBorder.name());
-                modrinth.replace("rgba(27, 217, 106,", QString("rgba(%1, %2, %3,").arg(accent.red()).arg(accent.green()).arg(accent.blue()));
-                style += modrinth;
-            } else {
-                themeWarningLog() << "Couldn't load experimental Modrinth-style stylesheet";
-            }
-            APPLICATION->setStyleSheet(style);
-            m_logColors = ITheme::defaultLogColors(palette);
-            themeDebugLog() << "applied experimental Modrinth-style design";
+        QColor accent(APPLICATION->settings()->get("AccentColor").toString());
+        if (!accent.isValid()) {
+            accent = QColor("#1bd96a");
         }
-        setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
+        auto mix = [](const QColor& a, const QColor& b, qreal t) {
+            return QColor(qRound(a.red() + (b.red() - a.red()) * t), qRound(a.green() + (b.green() - a.green()) * t),
+                          qRound(a.blue() + (b.blue() - a.blue()) * t));
+        };
+        const QColor accentHover = mix(accent, Qt::white, 0.14);
+        const QColor accentPressed = mix(accent, Qt::black, 0.13);
+        const QColor accentSoft = mix(accent, Qt::white, 0.45);
+        const QColor accentLight = mix(accent, Qt::white, 0.82);
+        const QColor accentBorder = mix(accent, Qt::black, 0.5);
 
-        if (!APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool())
-            m_logColors = theme->logColorScheme();
+        QPalette palette;
+        palette.setColor(QPalette::Window, QColor("#0e0f12"));
+        palette.setColor(QPalette::WindowText, QColor("#e8edf2"));
+        palette.setColor(QPalette::Base, QColor("#16181c"));
+        palette.setColor(QPalette::AlternateBase, QColor("#1a1c20"));
+        palette.setColor(QPalette::ToolTipBase, QColor("#1d1f23"));
+        palette.setColor(QPalette::ToolTipText, QColor("#e8edf2"));
+        palette.setColor(QPalette::Text, QColor("#e8edf2"));
+        palette.setColor(QPalette::Button, QColor("#1d1f23"));
+        palette.setColor(QPalette::ButtonText, QColor("#e8edf2"));
+        palette.setColor(QPalette::BrightText, QColor("#ffffff"));
+        palette.setColor(QPalette::Light, QColor("#2b3038"));
+        palette.setColor(QPalette::Midlight, QColor("#242830"));
+        palette.setColor(QPalette::Mid, QColor("#1f2329"));
+        palette.setColor(QPalette::Dark, QColor("#0a0b0e"));
+        palette.setColor(QPalette::Shadow, QColor("#000000"));
+        palette.setColor(QPalette::Highlight, accent);
+        palette.setColor(QPalette::HighlightedText, QColor("#0d1116"));
+        palette.setColor(QPalette::Link, accent);
+        palette.setColor(QPalette::LinkVisited, accentSoft);
+        palette.setColor(QPalette::PlaceholderText, QColor("#6f7884"));
+        palette = ITheme::fadeInactive(palette, 0.45, QColor("#0e0f12"));
+        QApplication::setPalette(palette);
+
+        QString style;
+        QFile qss(":/modrinth/modrinth.qss");
+        if (qss.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QString modrinth = QString::fromUtf8(qss.readAll());
+            modrinth.replace("#1bd96a", accent.name());
+            modrinth.replace("#35e37f", accentHover.name());
+            modrinth.replace("#15b859", accentPressed.name());
+            modrinth.replace("#7de3a9", accentSoft.name());
+            modrinth.replace("#eafff2", accentLight.name());
+            modrinth.replace("#d7ffeb", accentLight.name());
+            modrinth.replace("#0e6d35", accentBorder.name());
+            modrinth.replace("rgba(27, 217, 106,", QString("rgba(%1, %2, %3,").arg(accent.red()).arg(accent.green()).arg(accent.blue()));
+            style = modrinth;
+        } else {
+            themeWarningLog() << "Couldn't load experimental Modrinth-style stylesheet";
+        }
+        APPLICATION->setStyleSheet(style);
+        m_logColors = ITheme::defaultLogColors(palette);
     } else {
-        themeWarningLog() << "Tried to set invalid theme:" << name;
+        auto themeIter = m_themes.find(name);
+        if (themeIter != m_themes.end()) {
+            auto& theme = themeIter->second;
+            themeDebugLog() << "applying theme" << theme->name();
+            theme->apply(initial);
+            m_logColors = theme->logColorScheme();
+        } else {
+            themeWarningLog() << "Tried to set invalid theme:" << name;
+        }
     }
+    setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
     emit APPLICATION->themeChanged();
 }
 
