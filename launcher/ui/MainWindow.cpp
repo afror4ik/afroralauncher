@@ -636,20 +636,6 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         actions.prepend(ui->actionChangeInstIcon);
         actions.prepend(ui->actionRenameInstance);
 
-        auto* actionStats = new QAction(tr("Статистика экземпляра"), menu);
-        connect(actionStats, &QAction::triggered, this, [this] {
-            if (m_selectedInstance) {
-                InstanceStatsDialog dialog(m_selectedInstance, this);
-                dialog.exec();
-            }
-        });
-        const int exportIndex = actions.indexOf(ui->actionExportInstance);
-        if (exportIndex >= 0) {
-            actions.insert(exportIndex, actionStats);
-        } else {
-            actions.append(actionStats);
-        }
-
         // add header
         actions.prepend(actionSep);
         auto* actionVoid = new QAction(m_selectedInstance->name(), menu);
@@ -1737,6 +1723,14 @@ void MainWindow::on_actionManageSkins_triggered()
     }
 }
 
+void MainWindow::on_actionInstanceStats_triggered()
+{
+    if (m_selectedInstance) {
+        InstanceStatsDialog dialog(m_selectedInstance, this);
+        dialog.exec();
+    }
+}
+
 void MainWindow::on_actionManageAccounts_triggered()
 {
     APPLICATION->ShowGlobalSettings(this, "accounts");
@@ -2107,6 +2101,7 @@ void MainWindow::setInstanceActionsEnabled(bool enabled)
     ui->actionChangeInstGroup->setEnabled(enabled);
     ui->actionViewSelectedInstFolder->setEnabled(enabled);
     ui->actionExportInstance->setEnabled(enabled);
+    ui->actionInstanceStats->setEnabled(enabled);
     ui->actionDeleteInstance->setEnabled(enabled);
     ui->actionCopyInstance->setEnabled(enabled);
     ui->actionCreateInstanceShortcut->setEnabled(enabled);

@@ -116,6 +116,7 @@
    <addaction name="actionEditInstance"/>
    <addaction name="actionChangeInstGroup"/>
    <addaction name="actionViewSelectedInstFolder"/>
+   <addaction name="actionInstanceStats"/>
    <addaction name="actionExportInstance"/>
    <addaction name="actionCopyInstance"/>
    <addaction name="actionDeleteInstance"/>
@@ -145,6 +146,7 @@
     <addaction name="actionEditInstance"/>
     <addaction name="actionChangeInstGroup"/>
     <addaction name="actionViewSelectedInstFolder"/>
+    <addaction name="actionInstanceStats"/>
     <addaction name="actionExportInstance"/>
     <addaction name="actionCopyInstance"/>
     <addaction name="actionDeleteInstance"/>
@@ -444,6 +446,17 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+D</string>
+   </property>
+  </action>
+  <action name="actionInstanceStats">
+   <property name="icon">
+    <iconset theme="stats"/>
+   </property>
+   <property name="text">
+    <string>Статистика</string>
+   </property>
+   <property name="toolTip">
+    <string>Игровое время и содержимое экземпляра</string>
    </property>
   </action>
   <action name="actionExportInstance">

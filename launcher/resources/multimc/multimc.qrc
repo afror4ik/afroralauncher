@@ -18,6 +18,10 @@
 
         <!-- Modrinth logo icon -->
         <file>scalable/instances/modrinth.svg</file>
+        <file>scalable/modrinth.svg</file>
+        <file>scalable/flame.svg</file>
+        <file>scalable/ftb_logo.svg</file>
+        <file>scalable/stats.svg</file>
 
         <!-- A proxy icon. Our own. SSSsss -->
         <file>scalable/proxy.svg</file>
