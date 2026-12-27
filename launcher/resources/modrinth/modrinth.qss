@@ -773,6 +773,35 @@ QLabel#crashDetail {
     font-size: 12px;
 }
 
+/* Ely.by skin preview dialog */
+
+QDialog#ElySkinDialog {
+    background-color: #16181c;
+}
+
+QLabel#elySkinTitle {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#elySkinInfo {
+    color: #e8edf2;
+    font-size: 14px;
+}
+
+QLabel#elySkinPreview {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+}
+
+QLabel#elySkinStatus,
+QLabel#elySkinHint {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
 /* Account login dialog */
 
 QDialog#MSALoginDialog QLabel#orLabel {

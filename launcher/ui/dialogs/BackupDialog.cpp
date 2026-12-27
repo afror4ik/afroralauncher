@@ -55,11 +55,13 @@ BackupDialog::BackupDialog(MinecraftInstance* instance, QWidget* parent) : QDial
 
     auto* title = new QLabel(tr("Резервные копии"), this);
     title->setObjectName("backupTitle");
+    title->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     layout->addWidget(title);
 
     auto* hint = new QLabel(tr("Сохраняются миры, моды, конфиги, ресурспаки и шейдеры. Перед восстановлением автоматически создаётся копия текущего состояния."), this);
     hint->setObjectName("backupHint");
     hint->setWordWrap(true);
+    hint->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     layout->addWidget(hint);
 
     m_list = new QListWidget(this);
@@ -70,6 +72,7 @@ BackupDialog::BackupDialog(MinecraftInstance* instance, QWidget* parent) : QDial
     m_emptyLabel = new QLabel(tr("Копий пока нет — создайте первую."), this);
     m_emptyLabel->setObjectName("backupEmpty");
     m_emptyLabel->setAlignment(Qt::AlignCenter);
+    m_emptyLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     layout->addWidget(m_emptyLabel);
 
     auto* buttons = new QHBoxLayout;
