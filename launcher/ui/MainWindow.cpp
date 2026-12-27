@@ -110,6 +110,7 @@
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/dialogs/skins/ElySkinDialog.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
@@ -1716,7 +1717,8 @@ void MainWindow::on_actionManageSkins_triggered()
         SkinManageDialog dialog(this, account);
         dialog.exec();
     } else if (account->accountType() == AccountType::Ely) {
-        DesktopServices::openUrl(QUrl("https://ely.by/skins"));
+        ElySkinDialog dialog(this, account);
+        dialog.exec();
     }
 }
 

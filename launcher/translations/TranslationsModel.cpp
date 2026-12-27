@@ -47,6 +47,7 @@
 #include "net/ChecksumValidator.h"
 #include "net/NetJob.h"
 
+#include "AfroraTranslator.h"
 #include "POTranslator.h"
 
 #include "Application.h"
@@ -164,6 +165,7 @@ struct TranslationsModel::Private {
     QString m_selectedLanguage = g_defaultLangCode;
     std::unique_ptr<QTranslator> m_qtTranslator;
     std::unique_ptr<QTranslator> m_appTranslator;
+    std::unique_ptr<QTranslator> m_afroraTranslator;
 
     Net::Request* m_indexTask = nullptr;
     QString m_downloadingTranslation;
@@ -463,6 +465,10 @@ bool TranslationsModel::selectLanguage(QString key) const
         QCoreApplication::removeTranslator(d->m_qtTranslator.get());
         d->m_qtTranslator.reset();
     }
+    if (d->m_afroraTranslator) {
+        QCoreApplication::removeTranslator(d->m_afroraTranslator.get());
+        d->m_afroraTranslator.reset();
+    }
 
     /*
      * FIXME: potential source of crashes:
@@ -524,6 +530,12 @@ bool TranslationsModel::selectLanguage(QString key) const
     } else {
         d->m_appTranslator.reset();
     }
+
+    if (langCode == "ru" || langCode.startsWith("ru_")) {
+        d->m_afroraTranslator = std::make_unique<AfroraTranslator>();
+        QCoreApplication::installTranslator(d->m_afroraTranslator.get());
+    }
+
     d->m_selectedLanguage = langCode;
     return successful;
 }

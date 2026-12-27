@@ -35,6 +35,7 @@
  */
 
 #include "AccountListPage.h"
+#include "ui/dialogs/skins/ElySkinDialog.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui_AccountListPage.h"
 
@@ -261,7 +262,8 @@ void AccountListPage::on_actionManageSkins_triggered()
             SkinManageDialog dialog(this, account);
             dialog.exec();
         } else {
-            DesktopServices::openUrl(QUrl("https://ely.by/skins"));
+            ElySkinDialog dialog(this, account);
+            dialog.exec();
         }
     }
 }

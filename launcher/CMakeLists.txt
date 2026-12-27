@@ -454,6 +454,8 @@ set(TRANSLATIONS_SOURCES
     translations/TranslationsModel.cpp
     translations/POTranslator.h
     translations/POTranslator.cpp
+    translations/AfroraTranslator.h
+    translations/AfroraTranslator.cpp
 )
 
 set(TOOLS_SOURCES
@@ -1111,6 +1113,8 @@ SET(LAUNCHER_SOURCES
 
     ui/dialogs/skins/SkinManageDialog.cpp
     ui/dialogs/skins/SkinManageDialog.h
+    ui/dialogs/skins/ElySkinDialog.cpp
+    ui/dialogs/skins/ElySkinDialog.h
 
     ui/dialogs/skins/draw/SkinOpenGLWindow.h
     ui/dialogs/skins/draw/SkinOpenGLWindow.cpp
