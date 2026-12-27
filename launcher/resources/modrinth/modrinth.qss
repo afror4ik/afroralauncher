@@ -790,14 +790,7 @@ QLabel#elySkinInfo {
     font-size: 14px;
 }
 
-QLabel#elySkinPreview {
-    background-color: #1b1d22;
-    border: 1px solid #2c3037;
-    border-radius: 14px;
-}
-
-QLabel#elySkinStatus,
-QLabel#elySkinHint {
+QLabel#elySkinStatus {
     color: #96a2b0;
     font-size: 13px;
 }

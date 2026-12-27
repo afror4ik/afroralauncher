@@ -19,10 +19,10 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QPixmap>
 #include <QPushButton>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QWidget>
 
 #include "DesktopServices.h"
 
@@ -31,7 +31,7 @@ ElySkinDialog::ElySkinDialog(QWidget* parent, MinecraftAccountPtr acct)
 {
     setObjectName("ElySkinDialog");
     setWindowTitle(tr("Скин Ely.by — %1").arg(acct->profileName()));
-    resize(460, 560);
+    resize(460, 540);
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 18, 20, 18);
@@ -46,22 +46,16 @@ ElySkinDialog::ElySkinDialog(QWidget* parent, MinecraftAccountPtr acct)
     m_info->setWordWrap(true);
     layout->addWidget(m_info);
 
-    m_preview = new QLabel(this);
-    m_preview->setObjectName("elySkinPreview");
-    m_preview->setAlignment(Qt::AlignCenter);
-    m_preview->setMinimumSize(240, 300);
-    layout->addWidget(m_preview, 1);
+    m_preview = new SkinOpenGLWindow(this, palette().color(QPalette::Normal, QPalette::Base));
+    auto* container = QWidget::createWindowContainer(m_preview, this);
+    container->setObjectName("elySkinPreview");
+    container->setMinimumSize(260, 320);
+    layout->addWidget(container, 1);
 
     m_status = new QLabel(this);
     m_status->setObjectName("elySkinStatus");
     m_status->setWordWrap(true);
     layout->addWidget(m_status);
-
-    auto* hint = new QLabel(tr("Ely.by пока не позволяет лаунчерам менять скин через API, поэтому новый скин нужно загрузить и надеть на сайте."),
-                            this);
-    hint->setObjectName("elySkinHint");
-    hint->setWordWrap(true);
-    layout->addWidget(hint);
 
     auto* buttons = new QHBoxLayout();
     auto* refresh = new QPushButton(tr("Обновить"), this);
@@ -79,6 +73,25 @@ ElySkinDialog::ElySkinDialog(QWidget* parent, MinecraftAccountPtr acct)
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
 
     reload();
+}
+
+ElySkinDialog::~ElySkinDialog()
+{
+    delete m_preview;
+}
+
+SkinModel* ElySkinDialog::getSelectedSkin()
+{
+    return m_skin.isValid() ? &m_skin : nullptr;
+}
+
+QHash<QString, QImage> ElySkinDialog::capes()
+{
+    QHash<QString, QImage> result;
+    if (!m_cape.isNull()) {
+        result.insert("ely", m_cape);
+    }
+    return result;
 }
 
 bool ElySkinDialog::fetch(const QUrl& url, QByteArray& out, int& status)
@@ -136,6 +149,16 @@ void ElySkinDialog::reload()
         return;
     }
 
+    m_cape = QImage();
+    const QString capeUrl = root.value("CAPE").toObject().value("url").toString();
+    if (!capeUrl.isEmpty()) {
+        QByteArray capePng;
+        int capeStatus = 0;
+        if (fetch(QUrl(capeUrl), capePng, capeStatus) && capeStatus == 200) {
+            m_cape = QImage::fromData(capePng);
+        }
+    }
+
     showSkin(png, slim);
 }
 
@@ -156,10 +179,14 @@ void ElySkinDialog::showSkin(const QByteArray& png, bool slim)
         return;
     }
     m_skin = skin;
+    m_skin.setCapeId(m_cape.isNull() ? QString() : QStringLiteral("ely"));
 
     m_info->setText(tr("%1 · %2").arg(m_acct->profileName(), slim ? tr("тонкие руки") : tr("классическая модель")));
     m_status->setText(tr("Текущий скин загружен с skinsystem.ely.by"));
-    m_preview->setPixmap(QPixmap::fromImage(m_skin.getPreview()).scaled(240, 240, Qt::KeepAspectRatio, Qt::FastTransformation));
+    m_preview->updateScene(&m_skin);
+    if (!m_cape.isNull()) {
+        m_preview->updateCape(m_cape);
+    }
 }
 
 void ElySkinDialog::showError(const QString& message)
