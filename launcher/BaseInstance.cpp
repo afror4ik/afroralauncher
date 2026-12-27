@@ -40,6 +40,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUuid>
@@ -79,6 +80,7 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 
     m_settings->registerSetting("lastLaunchTime", 0);
     m_settings->registerSetting("launchCount", 0);
+    m_settings->registerSetting("sessionHistory", "[]");
     m_settings->registerSetting("totalTimePlayed", 0);
     if (m_settings->get("totalTimePlayed").toLongLong() < 0) {
         m_settings->reset("totalTimePlayed");
@@ -313,6 +315,14 @@ void BaseInstance::setMinecraftRunning(bool running)
         qint64 current = settings()->get("totalTimePlayed").toLongLong();
         settings()->set("totalTimePlayed", current + secondsPlayed);
         settings()->set("lastTimePlayed", secondsPlayed);
+        if (secondsPlayed > 0) {
+            auto history = QJsonDocument::fromJson(settings()->get("sessionHistory").toString().toUtf8()).array();
+            history.append(QJsonObject{ { "start", m_timeStarted.toMSecsSinceEpoch() }, { "duration", secondsPlayed } });
+            while (history.size() > 500) {
+                history.removeAt(0);
+            }
+            settings()->set("sessionHistory", QString::fromUtf8(QJsonDocument(history).toJson(QJsonDocument::Compact)));
+        }
 
         emit propertiesChanged();
     }
@@ -347,6 +357,7 @@ void BaseInstance::resetTimePlayed()
     settings()->reset("totalTimePlayed");
     settings()->reset("lastTimePlayed");
     settings()->reset("launchCount");
+    settings()->reset("sessionHistory");
 }
 
 QString BaseInstance::instanceType() const

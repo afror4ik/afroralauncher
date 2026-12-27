@@ -37,6 +37,7 @@ class World {
     QString iconFile() const { return m_iconFile; }
     int64_t bytes() const { return m_size; }
     QDateTime lastPlayed() const { return m_lastPlayed; }
+    int64_t gameTime() const { return m_gameTime; }
     GameType gameType() const { return m_gameType; }
     int64_t seed() const { return m_randomSeed; }
     bool isValid() const { return m_isValid; }
@@ -89,6 +90,7 @@ class World {
     QString m_iconFile;
     QDateTime m_levelDatTime;
     QDateTime m_lastPlayed;
+    int64_t m_gameTime = 0;
     int64_t m_size = 0;
     int64_t m_randomSeed = 0;
     GameType m_gameType;

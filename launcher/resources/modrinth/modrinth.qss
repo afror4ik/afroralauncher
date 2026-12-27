@@ -819,6 +819,37 @@ QLabel#statsValue {
     font-weight: 600;
 }
 
+QScrollArea#statsScroll {
+    background: transparent;
+    border: none;
+}
+
+QWidget#statsScrollContent {
+    background: transparent;
+}
+
+QTreeWidget#statsWorlds {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 10px;
+    color: #e8edf2;
+    outline: 0;
+    padding: 4px;
+}
+
+QTreeWidget#statsWorlds::item {
+    padding: 5px 6px;
+}
+
+QTreeWidget#statsWorlds QHeaderView::section {
+    background-color: transparent;
+    color: #8b96a5;
+    font-weight: 600;
+    border: none;
+    border-bottom: 1px solid #2c3037;
+    padding: 6px 8px;
+}
+
 /* Ely.by skin preview dialog */
 
 QDialog#ElySkinDialog {

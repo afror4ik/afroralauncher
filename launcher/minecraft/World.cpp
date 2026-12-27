@@ -495,6 +495,7 @@ void World::loadFromLevelDat(QByteArray data)
 
     auto timestamp = read_long(val, "LastPlayed");
     m_lastPlayed = timestamp ? QDateTime::fromMSecsSinceEpoch(*timestamp) : m_levelDatTime;
+    m_gameTime = read_long(val, "Time").value_or(0);
 
     m_gameType = read_gametype(val, "GameType");
 
