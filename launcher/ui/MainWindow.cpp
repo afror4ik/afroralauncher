@@ -107,6 +107,7 @@
 #include "ui/dialogs/ExportPackDialog.h"
 #include "ui/dialogs/IconPickerDialog.h"
 #include "ui/dialogs/ImportResourceDialog.h"
+#include "ui/dialogs/InstanceStatsDialog.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -634,6 +635,20 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
 
         actions.prepend(ui->actionChangeInstIcon);
         actions.prepend(ui->actionRenameInstance);
+
+        auto* actionStats = new QAction(tr("Статистика экземпляра"), menu);
+        connect(actionStats, &QAction::triggered, this, [this] {
+            if (m_selectedInstance) {
+                InstanceStatsDialog dialog(m_selectedInstance, this);
+                dialog.exec();
+            }
+        });
+        const int exportIndex = actions.indexOf(ui->actionExportInstance);
+        if (exportIndex >= 0) {
+            actions.insert(exportIndex, actionStats);
+        } else {
+            actions.append(actionStats);
+        }
 
         // add header
         actions.prepend(actionSep);

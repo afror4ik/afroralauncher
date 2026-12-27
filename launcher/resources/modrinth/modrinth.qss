@@ -731,6 +731,11 @@ QTreeWidget#playtimeList::item {
     border-radius: 8px;
 }
 
+QTreeWidget#playtimeList::item:selected {
+    background-color: rgba(27, 217, 106, 0.16);
+    color: #ffffff;
+}
+
 QTreeWidget#playtimeList QHeaderView::section {
     background-color: transparent;
     color: #8b96a5;
@@ -771,6 +776,47 @@ QLabel#crashMessage {
 QLabel#crashDetail {
     color: #96a2b0;
     font-size: 12px;
+}
+
+/* Instance statistics dialog */
+
+QDialog#InstanceStatsDialog {
+    background-color: #16181c;
+}
+
+QLabel#statsTitle {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#statsSubtitle {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
+QFrame#statsCard {
+    background-color: #1b1d22;
+    border: 1px solid #2c3037;
+    border-radius: 14px;
+}
+
+QLabel#statsSection {
+    color: #96a2b0;
+    font-size: 12px;
+    font-weight: 600;
+    padding-bottom: 2px;
+}
+
+QLabel#statsLabel {
+    color: #96a2b0;
+    font-size: 13px;
+}
+
+QLabel#statsValue {
+    color: #e8edf2;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 /* Ely.by skin preview dialog */

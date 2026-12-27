@@ -24,6 +24,7 @@
 #include "MMCTime.h"
 #include "QObjectPtr.h"
 #include "minecraft/MinecraftInstance.h"
+#include "ui/dialogs/InstanceStatsDialog.h"
 
 PlaytimeDialog::PlaytimeDialog(QWidget* parent) : QDialog(parent)
 {
@@ -56,7 +57,7 @@ PlaytimeDialog::PlaytimeDialog(QWidget* parent) : QDialog(parent)
     tree->setHeaderLabels({ tr("Экземпляр"), tr("Наиграно"), tr("Последний запуск") });
     tree->setRootIsDecorated(false);
     tree->setUniformRowHeights(true);
-    tree->setSelectionMode(QAbstractItemView::NoSelection);
+    tree->setSelectionMode(QAbstractItemView::SingleSelection);
     tree->setFocusPolicy(Qt::NoFocus);
     tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -67,12 +68,13 @@ PlaytimeDialog::PlaytimeDialog(QWidget* parent) : QDialog(parent)
         QString name;
         int64_t seconds;
         qint64 lastLaunch;
+        MinecraftInstance* instance;
     };
     QList<Row> rows;
     auto* instances = APPLICATION->instances();
     for (int i = 0; i < instances->count(); i++) {
         auto* instance = instances->at(i);
-        rows.append({ instance->name(), instance->totalTimePlayed(), instance->lastLaunch() });
+        rows.append({ instance->name(), instance->totalTimePlayed(), instance->lastLaunch(), instance });
     }
     std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.seconds > b.seconds; });
 
@@ -81,14 +83,35 @@ PlaytimeDialog::PlaytimeDialog(QWidget* parent) : QDialog(parent)
         auto* item = new QTreeWidgetItem(tree, { row.name, Time::prettifyDuration(row.seconds, false), last });
         item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
         item->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
+        item->setData(0, Qt::UserRole, QVariant::fromValue(reinterpret_cast<quintptr>(row.instance)));
     }
 
     auto* buttons = new QHBoxLayout;
+    auto* detailsButton = new QPushButton(tr("Подробнее"), this);
+    detailsButton->setEnabled(false);
+    buttons->addWidget(detailsButton);
     buttons->addStretch(1);
     auto* closeButton = new QPushButton(tr("Закрыть"), this);
     closeButton->setDefault(true);
     buttons->addWidget(closeButton);
     layout->addLayout(buttons);
 
+    auto openDetails = [this, tree] {
+        auto* item = tree->currentItem();
+        if (!item) {
+            return;
+        }
+        auto* instance = reinterpret_cast<MinecraftInstance*>(item->data(0, Qt::UserRole).value<quintptr>());
+        if (!instance) {
+            return;
+        }
+        InstanceStatsDialog dialog(instance, this);
+        dialog.exec();
+    };
+    connect(tree, &QTreeWidget::currentItemChanged, this, [detailsButton](QTreeWidgetItem* current, QTreeWidgetItem*) {
+        detailsButton->setEnabled(current != nullptr);
+    });
+    connect(tree, &QTreeWidget::itemDoubleClicked, this, [openDetails](QTreeWidgetItem*, int) { openDetails(); });
+    connect(detailsButton, &QPushButton::clicked, this, openDetails);
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
 }

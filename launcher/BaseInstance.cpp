@@ -78,6 +78,7 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
     m_settings->registerSetting("notes", "");
 
     m_settings->registerSetting("lastLaunchTime", 0);
+    m_settings->registerSetting("launchCount", 0);
     m_settings->registerSetting("totalTimePlayed", 0);
     if (m_settings->get("totalTimePlayed").toLongLong() < 0) {
         m_settings->reset("totalTimePlayed");
@@ -303,6 +304,7 @@ void BaseInstance::setMinecraftRunning(bool running)
 
     if (running) {
         m_timeStarted = QDateTime::currentDateTime();
+        settings()->set("launchCount", settings()->get("launchCount").toInt() + 1);
         setLastLaunch(m_timeStarted.toMSecsSinceEpoch());
     } else {
         QDateTime timeEnded = QDateTime::currentDateTime();
@@ -344,6 +346,7 @@ void BaseInstance::resetTimePlayed()
 {
     settings()->reset("totalTimePlayed");
     settings()->reset("lastTimePlayed");
+    settings()->reset("launchCount");
 }
 
 QString BaseInstance::instanceType() const

@@ -48,6 +48,7 @@
 
 #include "InstancePageProvider.h"
 #include "ui/dialogs/BackupDialog.h"
+#include "ui/dialogs/InstanceStatsDialog.h"
 
 #include "icons/IconList.h"
 
@@ -90,6 +91,15 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         horizontalLayout->addWidget(btnBackups);
         connect(btnBackups, &QPushButton::clicked, this, [this] {
             BackupDialog dialog(m_instance, this);
+            dialog.exec();
+        });
+
+        auto btnStats = new QPushButton(this);
+        btnStats->setText(tr("Статистика"));
+        btnStats->setToolTip(tr("Игровое время и содержимое экземпляра"));
+        horizontalLayout->addWidget(btnStats);
+        connect(btnStats, &QPushButton::clicked, this, [this] {
+            InstanceStatsDialog dialog(m_instance, this);
             dialog.exec();
         });
 
