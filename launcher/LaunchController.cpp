@@ -510,7 +510,7 @@ void LaunchController::onFailed(QString reason)
         APPLICATION->showInstanceWindow(m_instance, "console");
     }
     emitFailed(std::move(reason));
-    if (gameCrashed && APPLICATION->settings()->get("ExperimentalModrinthStyle").toBool()) {
+    if (gameCrashed) {
         QPointer<MinecraftInstance> instance(m_instance);
         QPointer<QWidget> parent(m_parentWidget);
         QTimer::singleShot(0, APPLICATION, [instance, parent] {
