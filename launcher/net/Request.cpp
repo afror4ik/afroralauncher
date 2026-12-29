@@ -46,6 +46,7 @@
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QRegularExpression>
 #include <QUrl>
 #include <cstdint>
 #include <memory>
@@ -113,8 +114,26 @@ QList<QUrl> mirrorUrlsFor(const QUrl& url)
         out << make("bmclapi2.bangbang93.com", "/fabric-meta");
     } else if (host == "maven.neoforged.net" && path.startsWith("/releases/")) {
         out << make("bmclapi2.bangbang93.com", QString(), "/maven" + path.mid(QStringLiteral("/releases").size()));
+    } else if (host == "meta.freesmlauncher.org") {
+        out << make("meta.prismlauncher.org");
+        out << make("meta.multimc.org");
+    } else if (host == "cdn.modrinth.com" || host == "edge.forgecdn.net") {
+        out << make("mod.mcimirror.top");
+    } else if (host == "github.com" && path.startsWith("/adoptium/", Qt::CaseInsensitive)) {
+        static const QRegularExpression adoptiumFile("^OpenJDK(\\d+)U-(jdk|jre)_([^_]+)_([^_]+)_hotspot_.*\\.(zip|tar\\.gz)$");
+        const auto match = adoptiumFile.match(url.fileName());
+        if (match.hasMatch()) {
+            out << make("mirrors.tuna.tsinghua.edu.cn",
+                        QString("/Adoptium/%1/%2/%3/%4/%5")
+                            .arg(match.captured(1), match.captured(2), match.captured(3), match.captured(4), url.fileName()));
+        }
     }
     return out;
+}
+
+bool officialFirstForHost(const QString& host)
+{
+    return host == "meta.freesmlauncher.org" || host == "cdn.modrinth.com" || host == "edge.forgecdn.net";
 }
 }  // namespace
 
@@ -175,9 +194,13 @@ void Request::executeTask()
             auto mirrors = mirrorUrlsFor(m_url);
             if (!mirrors.isEmpty()) {
                 const QUrl original = m_url;
-                m_url = mirrors.takeFirst();
-                m_fallbackUrls = mirrors;
-                m_fallbackUrls.append(original);
+                if (officialFirstForHost(original.host().toLower())) {
+                    m_fallbackUrls = mirrors;
+                } else {
+                    m_url = mirrors.takeFirst();
+                    m_fallbackUrls = mirrors;
+                    m_fallbackUrls.append(original);
+                }
             }
         }
 #endif

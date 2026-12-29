@@ -70,10 +70,36 @@
           <item>
            <widget class="QLabel" name="downloadMirrorsNote">
             <property name="text">
-             <string>Зеркала: repo.llaun.ch (библиотеки) и BMCLAPI (файлы Mojang, Fabric, Forge, NeoForge). При недоступности зеркала файл скачивается с официального сервера; файлы проверяются по SHA-1.</string>
+             <string>Зеркала: repo.llaun.ch (библиотеки), BMCLAPI (файлы Mojang, Fabric, Forge, NeoForge), MCIM (моды) и зеркало Adoptium. При недоступности зеркала файл скачивается с официального сервера; файлы проверяются по SHA-1.</string>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="checkConnectionButton">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="text">
+             <string>Проверить соединение</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="connectionStatusLabel">
+            <property name="text">
+             <string/>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="textInteractionFlags">
+             <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
             </property>
            </widget>
           </item>

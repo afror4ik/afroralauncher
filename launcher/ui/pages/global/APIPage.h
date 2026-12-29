@@ -66,6 +66,7 @@ class APIPage : public QWidget, public BasePage {
     void updateBaseURLPlaceholder(int index);
     void loadSettings();
     void applySettings();
+    void checkConnection();
 
    private:
     Ui::APIPage* ui;

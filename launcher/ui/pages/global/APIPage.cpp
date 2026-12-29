@@ -41,11 +41,14 @@
 
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTabBar>
 #include <QValidator>
 #include <QVariant>
+#include <memory>
 
 #include "Application.h"
 #include "BuildConfig.h"
@@ -88,6 +91,8 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
     ui->userAgentLineEdit->setPlaceholderText(BuildConfig.USER_AGENT);
 
     loadSettings();
+    ui->connectionStatusLabel->hide();
+    connect(ui->checkConnectionButton, &QPushButton::clicked, this, &APIPage::checkConnection);
 
     resetBaseURLNote();
     connect(ui->pasteTypeComboBox, currentIndexChangedSignal, this, &APIPage::updateBaseURLNote);
@@ -112,6 +117,58 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
 APIPage::~APIPage()
 {
     delete ui;
+}
+
+void APIPage::checkConnection()
+{
+    struct Check {
+        QString name;
+        QString url;
+    };
+    const QList<Check> checks = {
+        { tr("Метаданные (freesmlauncher)"), "https://meta.freesmlauncher.org/v1/index.json" },
+        { tr("Ely.by"), "https://account.ely.by/" },
+        { tr("Mojang"), "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json" },
+        { tr("Библиотеки Mojang"), "https://libraries.minecraft.net/com/mojang/authlib/6.0.54/authlib-6.0.54.jar" },
+        { tr("Modrinth API"), "https://api.modrinth.com/v2/project/AANobbMI" },
+        { tr("CurseForge API"), "https://api.curseforge.com/v1/" },
+        { tr("Зеркало библиотек (repo.llaun.ch)"), "https://repo.llaun.ch/libraries/com/mojang/authlib/6.0.54/authlib-6.0.54.jar" },
+        { tr("Зеркало BMCLAPI"), "https://bmclapi2.bangbang93.com/maven/com/mojang/authlib/6.0.54/authlib-6.0.54.jar" },
+        { tr("Зеркало модов (MCIM)"), "https://mod.mcimirror.top/modrinth/v2/project/AANobbMI" },
+        { tr("Зеркало Adoptium (Tuna)"), "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/" },
+        { tr("Резерв метаданных (Prism)"), "https://meta.prismlauncher.org/v1/index.json" },
+    };
+
+    auto results = std::make_shared<QStringList>(checks.size(), QString());
+    auto pending = std::make_shared<int>(checks.size());
+    ui->checkConnectionButton->setEnabled(false);
+    ui->checkConnectionButton->setText(tr("Проверка..."));
+    ui->connectionStatusLabel->setText(tr("Проверка соединения..."));
+    ui->connectionStatusLabel->show();
+
+    for (int i = 0; i < checks.size(); ++i) {
+        QNetworkRequest request{ QUrl(checks[i].url) };
+        request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
+        request.setTransferTimeout(8000);
+        auto* reply = APPLICATION->network()->head(request);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, results, pending, i, checks]() {
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            const bool ok = status > 0 && status < 500 && status != 403 && status != 451;
+            if (ok) {
+                (*results)[i] = QString("✅ %1: HTTP %2").arg(checks[i].name).arg(status);
+            } else if (status > 0) {
+                (*results)[i] = QString("❌ %1: HTTP %2").arg(checks[i].name).arg(status);
+            } else {
+                (*results)[i] = QString("❌ %1: %2").arg(checks[i].name, reply->errorString());
+            }
+            reply->deleteLater();
+            if (--(*pending) == 0) {
+                ui->checkConnectionButton->setEnabled(true);
+                ui->checkConnectionButton->setText(tr("Проверить соединение"));
+                ui->connectionStatusLabel->setText(results->join('\n'));
+            }
+        });
+    }
 }
 
 void APIPage::resetBaseURLNote()
