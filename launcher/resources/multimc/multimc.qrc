@@ -22,6 +22,7 @@
         <file>scalable/flame.svg</file>
         <file>scalable/ftb_logo.svg</file>
         <file>scalable/stats.svg</file>
+        <file>scalable/play.svg</file>
 
         <!-- A proxy icon. Our own. SSSsss -->
         <file>scalable/proxy.svg</file>
