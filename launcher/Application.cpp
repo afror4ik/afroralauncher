@@ -661,6 +661,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ApplicationTheme", QString());
         m_settings->registerSetting("ExperimentalModrinthStyle", false);
         m_settings->registerSetting("InstanceCardSize", 140);
+        const int cardSize = m_settings->get("InstanceCardSize").toInt();
+        m_settings->set("InstanceCardSize", cardSize <= 125 ? 110 : cardSize >= 155 ? 170 : 140);
         m_settings->registerSetting("AccentColor", QString("#1bd96a"));
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
         m_settings->registerSetting("CatButtonVisible", true);

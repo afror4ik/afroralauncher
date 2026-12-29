@@ -88,6 +88,10 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     const int accentIndex = m_ui->accentColorComboBox->findData(APPLICATION->settings()->get("AccentColor").toString());
     m_ui->accentColorComboBox->setCurrentIndex(accentIndex < 0 ? 0 : accentIndex);
 
+    m_ui->cardSizeComboBox->addItem(tr("Маленькие"), 110);
+    m_ui->cardSizeComboBox->addItem(tr("Средние"), 140);
+    m_ui->cardSizeComboBox->addItem(tr("Большие"), 170);
+
     if (themesOnly) {
         m_ui->catPackLabel->hide();
         m_ui->catPackComboBox->hide();
@@ -124,9 +128,10 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
             APPLICATION->themeManager()->applyCurrentlySelectedTheme();
         }
     });
-    connect(m_ui->cardSizeSpinBox, &QSpinBox::valueChanged, this, [](int value) {
+    connect(m_ui->cardSizeComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
         auto settings = APPLICATION->settings();
-        if (settings->get("InstanceCardSize").toInt() != value) {
+        const int value = m_ui->cardSizeComboBox->itemData(index).toInt();
+        if (value && settings->get("InstanceCardSize").toInt() != value) {
             settings->set("InstanceCardSize", value);
             emit APPLICATION->instanceCardSizeChanged();
         }
@@ -154,7 +159,7 @@ void AppearanceWidget::applySettings()
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
     settings->set("CatButtonVisible", !m_ui->hideCatButtonCheckBox->isChecked());
     settings->set("AccentColor", m_ui->accentColorComboBox->currentData().toString());
-    settings->set("InstanceCardSize", m_ui->cardSizeSpinBox->value());
+    settings->set("InstanceCardSize", m_ui->cardSizeComboBox->currentData().toInt());
 }
 
 void AppearanceWidget::loadSettings()
@@ -179,7 +184,8 @@ void AppearanceWidget::loadSettings()
     m_ui->hideCatButtonCheckBox->setChecked(!settings->get("CatButtonVisible").toBool());
     const int accentIndex = m_ui->accentColorComboBox->findData(settings->get("AccentColor").toString());
     m_ui->accentColorComboBox->setCurrentIndex(accentIndex < 0 ? 0 : accentIndex);
-    m_ui->cardSizeSpinBox->setValue(qBound(110, settings->get("InstanceCardSize").toInt(), 170));
+    const int cardIndex = m_ui->cardSizeComboBox->findData(settings->get("InstanceCardSize").toInt());
+    m_ui->cardSizeComboBox->setCurrentIndex(cardIndex < 0 ? 1 : cardIndex);
 }
 
 void AppearanceWidget::retranslateUi()
@@ -232,7 +238,7 @@ void AppearanceWidget::updateExperimentalControls()
     m_ui->accentColorLabel->setVisible(visible);
     m_ui->accentColorComboBox->setVisible(visible);
     m_ui->cardSizeLabel->setVisible(visible);
-    m_ui->cardSizeSpinBox->setVisible(visible);
+    m_ui->cardSizeComboBox->setVisible(visible);
 }
 
 bool AppearanceWidget::syncIconThemeWithPalette()
