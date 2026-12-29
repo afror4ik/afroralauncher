@@ -397,6 +397,32 @@ QPushButton:flat {
     border-color: transparent;
 }
 
+QToolButton#instanceLaunchButton {
+    background-color: #1bd96a;
+    color: #0d1116;
+    border: 1px solid #1bd96a;
+    border-radius: 9px;
+    padding: 5px 12px;
+    font-weight: 600;
+}
+
+QToolButton#instanceLaunchButton:hover {
+    background-color: #35e37f;
+    border-color: #35e37f;
+    color: #0d1116;
+}
+
+QToolButton#instanceLaunchButton:pressed {
+    background-color: #15b859;
+    border-color: #15b859;
+}
+
+QToolButton#instanceLaunchButton:disabled {
+    background-color: #1d1f23;
+    border-color: #2a2d33;
+    color: #5d6570;
+}
+
 /* Paged windows (settings, new instance, instance edit, installer dialogs) */
 
 QFrame#pageSidebar {
