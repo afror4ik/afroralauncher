@@ -401,9 +401,10 @@ QToolButton#instanceLaunchButton {
     background-color: #1bd96a;
     color: #0d1116;
     border: 1px solid #1bd96a;
-    border-radius: 9px;
-    padding: 5px 12px;
-    font-weight: 600;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-weight: 700;
+    text-align: center;
 }
 
 QToolButton#instanceLaunchButton:hover {
@@ -421,6 +422,30 @@ QToolButton#instanceLaunchButton:disabled {
     background-color: #1d1f23;
     border-color: #2a2d33;
     color: #5d6570;
+}
+
+QToolButton#instanceLaunchButton::menu-button {
+    width: 24px;
+    border: none;
+    border-left: 1px solid rgba(13, 17, 22, 0.22);
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+    background-color: transparent;
+}
+
+QToolButton#instanceLaunchButton::menu-arrow {
+    image: url(:/modrinth/arrow-down-dark.svg);
+    width: 11px;
+    height: 11px;
+}
+
+QToolButton#instanceLaunchButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
+QToolButton#instanceLaunchButton:disabled::menu-button {
+    border-left-color: #2a2d33;
 }
 
 /* Paged windows (settings, new instance, instance edit, installer dialogs) */
