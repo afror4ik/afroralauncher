@@ -437,6 +437,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // When the global settings page closes, we want to know about it and update our state
     connect(APPLICATION, &Application::globalSettingsApplied, this, &MainWindow::globalSettingsClosed);
     connect(APPLICATION, &Application::themeChanged, this, &MainWindow::applyExperimentalStyle);
+    connect(APPLICATION, &Application::instanceCardSizeChanged, this,
+            [this] { view->setCardSize(APPLICATION->settings()->get("InstanceCardSize").toInt()); });
     connect(view, &InstanceView::playRequested, this, [](const QModelIndex& index) {
         auto* instance = APPLICATION->instances()->getInstanceById(index.data(InstanceList::InstanceIDRole).toString());
         if (instance && instance->canLaunch()) {

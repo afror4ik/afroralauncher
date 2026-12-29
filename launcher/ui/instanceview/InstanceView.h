@@ -80,6 +80,7 @@ class InstanceView : public QAbstractItemView {
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
     void setModrinthMode(bool enabled);
+    void setCardSize(int width);
     bool modrinthMode() const { return m_modrinth; }
     int cardWidth() const;
 

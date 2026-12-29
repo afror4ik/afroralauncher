@@ -202,6 +202,7 @@ class Application : public QApplication {
     void globalSettingsAboutToOpen();
     void globalSettingsApplied();
     void themeChanged();
+    void instanceCardSizeChanged();
     int currentCatChanged(int index);
 
     void oauthReplyRecieved(QVariantMap);

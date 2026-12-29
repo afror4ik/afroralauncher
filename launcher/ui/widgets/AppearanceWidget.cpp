@@ -124,7 +124,13 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
             APPLICATION->themeManager()->applyCurrentlySelectedTheme();
         }
     });
-
+    connect(m_ui->cardSizeSpinBox, &QSpinBox::valueChanged, this, [](int value) {
+        auto settings = APPLICATION->settings();
+        if (settings->get("InstanceCardSize").toInt() != value) {
+            settings->set("InstanceCardSize", value);
+            emit APPLICATION->instanceCardSizeChanged();
+        }
+    });
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -148,6 +154,7 @@ void AppearanceWidget::applySettings()
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
     settings->set("CatButtonVisible", !m_ui->hideCatButtonCheckBox->isChecked());
     settings->set("AccentColor", m_ui->accentColorComboBox->currentData().toString());
+    settings->set("InstanceCardSize", m_ui->cardSizeSpinBox->value());
 }
 
 void AppearanceWidget::loadSettings()
@@ -172,6 +179,7 @@ void AppearanceWidget::loadSettings()
     m_ui->hideCatButtonCheckBox->setChecked(!settings->get("CatButtonVisible").toBool());
     const int accentIndex = m_ui->accentColorComboBox->findData(settings->get("AccentColor").toString());
     m_ui->accentColorComboBox->setCurrentIndex(accentIndex < 0 ? 0 : accentIndex);
+    m_ui->cardSizeSpinBox->setValue(qBound(110, settings->get("InstanceCardSize").toInt(), 170));
 }
 
 void AppearanceWidget::retranslateUi()
@@ -223,6 +231,8 @@ void AppearanceWidget::updateExperimentalControls()
     const bool visible = !m_themesOnly && m_ui->widgetStyleComboBox->currentData().toString() == kExperimentalStyleId;
     m_ui->accentColorLabel->setVisible(visible);
     m_ui->accentColorComboBox->setVisible(visible);
+    m_ui->cardSizeLabel->setVisible(visible);
+    m_ui->cardSizeSpinBox->setVisible(visible);
 }
 
 bool AppearanceWidget::syncIconThemeWithPalette()

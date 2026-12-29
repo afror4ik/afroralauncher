@@ -473,13 +473,25 @@ void InstanceView::setModrinthMode(bool enabled)
         return;
     m_modrinth = enabled;
     viewport()->setMouseTracking(enabled);
-    m_itemWidth = enabled ? 160 : 100;
+    m_itemWidth = enabled ? qBound(110, APPLICATION->settings()->get("InstanceCardSize").toInt(), 170) : 100;
     m_spacing = enabled ? 12 : 5;
     m_leftMargin = enabled ? 18 : 5;
     m_rightMargin = enabled ? 18 : 5;
     m_bottomMargin = enabled ? 18 : 5;
     m_categoryMargin = enabled ? 12 : 5;
     m_currentCursorColumn = -1;
+    m_currentItemsPerRow = qMax(1, calculateItemsPerRow());
+    updateGeometries();
+    viewport()->update();
+}
+
+void InstanceView::setCardSize(int width)
+{
+    width = qBound(110, width, 170);
+    if (!m_modrinth || m_itemWidth == width) {
+        return;
+    }
+    m_itemWidth = width;
     m_currentItemsPerRow = qMax(1, calculateItemsPerRow());
     updateGeometries();
     viewport()->update();
