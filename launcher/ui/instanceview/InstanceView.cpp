@@ -266,10 +266,7 @@ int InstanceView::itemWidth() const
 
 int InstanceView::cardWidth() const
 {
-    if (!m_modrinth)
-        return itemWidth();
-    const int cols = qMax(1, calculateItemsPerRow());
-    return qMax(m_itemWidth, (contentWidth() - m_spacing * (cols - 1)) / cols);
+    return itemWidth();
 }
 
 void InstanceView::mousePressEvent(QMouseEvent* event)
@@ -767,11 +764,16 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
 
     QRect out;
     out.setTop(cat->verticalPosition() + cat->headerHeight() + m_spacing + cat->rowTopOf(index));
-    out.setLeft(m_leftMargin + x * (cardWidth() + m_spacing));
+    int leftOffset = m_leftMargin;
     if (m_modrinth) {
+        const int cols = qMax(1, calculateItemsPerRow());
+        const int gridWidth = cols * cardWidth() + (cols - 1) * m_spacing;
+        leftOffset += qMax(0, (contentWidth() - gridWidth) / 2);
         const int width = cardWidth();
+        out.setLeft(leftOffset + x * (width + m_spacing));
         out.setSize(QSize(width, width + 54));
     } else {
+        out.setLeft(leftOffset + x * (cardWidth() + m_spacing));
         out.setSize(itemDelegate()->sizeHint(option, index));
     }
     m_geometryCache.insert(row, new QRect(out));
