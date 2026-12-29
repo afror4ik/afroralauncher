@@ -929,6 +929,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting({ "FlameKeyOverride", "CFKeyOverride" }, "");
 
         m_settings->registerSetting("FallbackMRBlockedMods", true);
+        m_settings->registerSetting("UseDownloadMirrors", true);
         m_settings->registerSetting("ModrinthToken", "");
         m_settings->registerSetting("UserAgentOverride", "");
 

@@ -155,6 +155,7 @@ void APIPage::loadSettings()
     if (bool fallbackMRBlockedMods = s->get("FallbackMRBlockedMods").toBool()) {
         ui->FallbackMRBlockedMods->setChecked(fallbackMRBlockedMods);
     }
+    ui->useDownloadMirrors->setChecked(s->get("UseDownloadMirrors").toBool());
 
     QString msaClientID = s->get("MSAClientIDOverride").toString();
     ui->msaClientID->setText(msaClientID);
@@ -214,6 +215,7 @@ void APIPage::applySettings()
     upgradeToHTTPS(fmlLibsURL);
 
     s->set("FallbackMRBlockedMods", ui->FallbackMRBlockedMods->checkState());
+    s->set("UseDownloadMirrors", ui->useDownloadMirrors->isChecked());
     s->set("MetaURLOverride", metaURL.toString());
     s->set("ResourceURLOverride", resourceURL.toString());
     s->set("LegacyFMLLibsURLOverride", fmlLibsURL.toString());

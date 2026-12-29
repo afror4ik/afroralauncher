@@ -84,6 +84,38 @@ auto logCatForMethod(HttpMethod method) -> Request::LogCatFunc
     }
     return taskNetLogC;
 }
+
+QList<QUrl> mirrorUrlsFor(const QUrl& url)
+{
+    const QString host = url.host().toLower();
+    const QString path = url.path();
+    auto make = [&](const QString& newHost, const QString& prefix = QString(), const QString& customPath = QString()) {
+        QUrl out = url;
+        out.setScheme("https");
+        out.setHost(newHost);
+        out.setPath(customPath.isNull() ? prefix + path : customPath);
+        return out;
+    };
+    QList<QUrl> out;
+    if (host == "libraries.minecraft.net") {
+        out << make("repo.llaun.ch", "/libraries");
+        out << make("bmclapi2.bangbang93.com", "/maven");
+    } else if (host == "resources.download.minecraft.net") {
+        out << make("bmclapi2.bangbang93.com", "/assets");
+    } else if (host == "piston-meta.mojang.com" || host == "piston-data.mojang.com" || host == "launchermeta.mojang.com" ||
+               host == "launcher.mojang.com") {
+        out << make("bmclapi2.bangbang93.com");
+    } else if (host == "maven.fabricmc.net" || host == "maven.minecraftforge.net") {
+        out << make("bmclapi2.bangbang93.com", "/maven");
+    } else if (host == "files.minecraftforge.net" && path.startsWith("/maven/")) {
+        out << make("bmclapi2.bangbang93.com");
+    } else if (host == "meta.fabricmc.net") {
+        out << make("bmclapi2.bangbang93.com", "/fabric-meta");
+    } else if (host == "maven.neoforged.net" && path.startsWith("/releases/")) {
+        out << make("bmclapi2.bangbang93.com", QString(), "/maven" + path.mid(QStringLiteral("/releases").size()));
+    }
+    return out;
+}
 }  // namespace
 
 Request::Request() : Request(Spec{}) {}
@@ -135,6 +167,20 @@ void Request::executeTask()
         qCWarning(m_logCat) << getUid().toString() << "Attempt to start an aborted Request:" << m_url.toString();
         emitAborted();
         return;
+    }
+    if (!m_mirrorsInitialized) {
+        m_mirrorsInitialized = true;
+#ifdef LAUNCHER_APPLICATION
+        if (m_httpMethod == HttpMethod::Get && APPLICATION->settings()->get("UseDownloadMirrors").toBool()) {
+            auto mirrors = mirrorUrlsFor(m_url);
+            if (!mirrors.isEmpty()) {
+                const QUrl original = m_url;
+                m_url = mirrors.takeFirst();
+                m_fallbackUrls = mirrors;
+                m_fallbackUrls.append(original);
+            }
+        }
+#endif
     }
 
     QNetworkRequest request(m_url);
@@ -335,6 +381,24 @@ auto Request::handleRedirect() -> bool
     return true;
 }
 
+auto Request::tryNextMirror() -> bool
+{
+    if (m_fallbackUrls.isEmpty() || getState() == State::AbortedByUser) {
+        return false;
+    }
+    m_sink->abort();
+    m_url = m_fallbackUrls.takeFirst();
+    qCDebug(m_logCat) << getUid().toString() << "Retrying with fallback URL" << m_url.toString();
+    m_reply.reset();
+    m_retryTimer.stop();
+    m_retryCount = 0;
+    m_redirectCount = 0;
+    m_errorResponse.clear();
+    m_state = State::Running;
+    executeTask();
+    return true;
+}
+
 void Request::handleAutoRetry(int64_t delay)
 {
     m_retryCount++;
@@ -376,6 +440,9 @@ void Request::downloadFinished()
         return;
     }
     if (m_state == State::Failed) {
+        if (tryNextMirror()) {
+            return;
+        }
         qCDebug(m_logCat) << getUid().toString() << "Request failed in previous step:" << m_url.toString();
         m_sink->abort();
         m_failReason = m_reply->errorString();
@@ -407,6 +474,9 @@ void Request::downloadFinished()
     // otherwise, finalize the whole graph
     auto result = m_sink->finalize(*m_reply);
     if (!result) {
+        if (tryNextMirror()) {
+            return;
+        }
         qCDebug(m_logCat) << getUid().toString() << "Request failed to finalize:" << m_url.toString();
         m_sink->abort();
         emitFailed(result.error());

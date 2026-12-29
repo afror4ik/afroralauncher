@@ -60,6 +60,23 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="useDownloadMirrors">
+            <property name="text">
+             <string>Использовать зеркала загрузок (для России)</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="downloadMirrorsNote">
+            <property name="text">
+             <string>Зеркала: repo.llaun.ch (библиотеки) и BMCLAPI (файлы Mojang, Fabric, Forge, NeoForge). При недоступности зеркала файл скачивается с официального сервера; файлы проверяются по SHA-1.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

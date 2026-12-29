@@ -39,6 +39,7 @@
 
 #pragma once
 
+#include <QList>
 #include <QNetworkReply>
 #include <QTimer>
 #include <QUrl>
@@ -151,6 +152,7 @@ class Request : public Task {
 
    private:
     auto handleRedirect() -> bool;
+    auto tryNextMirror() -> bool;
     void handleAutoRetry(int64_t delay);
     virtual QNetworkReply* getReply(QNetworkRequest&);
 
@@ -185,6 +187,8 @@ class Request : public Task {
 
     /// source URL
     QUrl m_url;
+    QList<QUrl> m_fallbackUrls;
+    bool m_mirrorsInitialized = false;
     std::vector<std::unique_ptr<Net::HeaderProxy>> m_headerProxies;
 
     int m_retryCount = 0;
