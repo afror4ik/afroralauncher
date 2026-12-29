@@ -47,8 +47,11 @@
 #include "ui/widgets/PageContainer.h"
 
 #include "InstancePageProvider.h"
+#include "minecraft/MinecraftLoadAndCheck.h"
+#include "tasks/SequentialTask.h"
 #include "ui/dialogs/BackupDialog.h"
 #include "ui/dialogs/InstanceStatsDialog.h"
+#include "ui/dialogs/ProgressDialog.h"
 
 #include "icons/IconList.h"
 
@@ -102,6 +105,26 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         connect(btnStats, &QPushButton::clicked, this, [this] {
             InstanceStatsDialog dialog(m_instance, this);
             dialog.exec();
+        });
+
+        auto btnRepair = new QPushButton(this);
+        btnRepair->setText(tr("Починить экземпляр"));
+        btnRepair->setToolTip(tr("Проверить и докачать недостающие библиотеки, ресурсы и файлы версии"));
+        horizontalLayout->addWidget(btnRepair);
+        connect(btnRepair, &QPushButton::clicked, this, [this] {
+            auto task = makeShared<SequentialTask>(tr("Починка экземпляра %1").arg(m_instance->name()));
+            task->addTask(makeShared<MinecraftLoadAndCheck>(m_instance, Net::Mode::Online));
+            for (auto& updateTask : m_instance->createUpdateTask()) {
+                task->addTask(updateTask);
+            }
+            connect(task.get(), &Task::failed, this, [this](const QString& error) {
+                QMessageBox::critical(this, tr("Ошибка починки"), error);
+            });
+            ProgressDialog dialog(this);
+            if (dialog.execWithTask(task.get()) == QDialog::Accepted) {
+                QMessageBox::information(this, tr("Починить экземпляр"), tr("Проверка завершена: недостающие файлы скачаны."));
+            }
+            m_container->refreshContainer();
         });
 
         auto spacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);

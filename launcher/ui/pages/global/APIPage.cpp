@@ -213,6 +213,7 @@ void APIPage::loadSettings()
         ui->FallbackMRBlockedMods->setChecked(fallbackMRBlockedMods);
     }
     ui->useDownloadMirrors->setChecked(s->get("UseDownloadMirrors").toBool());
+    ui->updateCheckURL->setText(s->get("UpdateCheckURL").toString());
 
     QString msaClientID = s->get("MSAClientIDOverride").toString();
     ui->msaClientID->setText(msaClientID);
@@ -273,6 +274,7 @@ void APIPage::applySettings()
 
     s->set("FallbackMRBlockedMods", ui->FallbackMRBlockedMods->checkState());
     s->set("UseDownloadMirrors", ui->useDownloadMirrors->isChecked());
+    s->set("UpdateCheckURL", ui->updateCheckURL->text().trimmed());
     s->set("MetaURLOverride", metaURL.toString());
     s->set("ResourceURLOverride", resourceURL.toString());
     s->set("LegacyFMLLibsURLOverride", fmlLibsURL.toString());

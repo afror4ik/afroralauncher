@@ -59,8 +59,14 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QVersionNumber>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
@@ -247,7 +253,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         ui->actionDISCORD->setVisible(!BuildConfig.DISCORD_URL.isEmpty());
         ui->actionREDDIT->setVisible(!BuildConfig.SUBREDDIT_URL.isEmpty());
 
-        ui->actionCheckUpdate->setVisible(APPLICATION->updaterEnabled());
+        ui->actionCheckUpdate->setVisible(true);
 
 #ifndef Q_OS_MACOS
         ui->actionAddToPATH->setVisible(false);
@@ -499,11 +505,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         updateNewsLabel();
     }
 
+    connect(ui->actionCheckUpdate, &QAction::triggered, this, &MainWindow::checkForUpdates);
     if (APPLICATION->updaterEnabled()) {
         bool updatesAllowed = APPLICATION->updatesAreAllowed();
         updatesAllowedChanged(updatesAllowed);
-
-        connect(ui->actionCheckUpdate, &QAction::triggered, this, &MainWindow::checkForUpdates);
 
         // set up the updater object.
         auto updater = APPLICATION->updater();
@@ -1497,9 +1502,68 @@ void MainWindow::checkForUpdates()
 {
     if (APPLICATION->updaterEnabled()) {
         APPLICATION->triggerUpdateCheck();
-    } else {
-        qWarning() << "Updater not set up. Cannot check for updates.";
+        return;
     }
+
+    const QString url = APPLICATION->settings()->get("UpdateCheckURL").toString().trimmed();
+    if (url.isEmpty()) {
+        QMessageBox::information(this, tr("Проверка обновлений"),
+                                 tr("Ссылка для проверки обновлений не настроена. Укажите её в «Настройки → Службы»."));
+        return;
+    }
+
+    ui->actionCheckUpdate->setEnabled(false);
+    QNetworkRequest request{ QUrl(url) };
+    request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
+    request.setRawHeader("Accept", "application/vnd.github+json");
+    request.setTransferTimeout(10000);
+    auto* reply = APPLICATION->network()->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        ui->actionCheckUpdate->setEnabled(true);
+        reply->deleteLater();
+
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
+            QMessageBox::warning(this, tr("Проверка обновлений"),
+                                 tr("Не удалось проверить обновления: %1 (HTTP %2)").arg(reply->errorString()).arg(status));
+            return;
+        }
+        const auto doc = QJsonDocument::fromJson(reply->readAll());
+        if (!doc.isObject()) {
+            QMessageBox::warning(this, tr("Проверка обновлений"), tr("Сервер обновлений вернул некорректный ответ."));
+            return;
+        }
+        const auto obj = doc.object();
+        const QString name = obj.value("name").toString(obj.value("tag_name").toString());
+        const QString tag = obj.value("tag_name").toString(obj.value("version").toString());
+        const QString htmlUrl = obj.value("html_url").toString();
+        static const QRegularExpression versionRx("(\\d+(?:\\.\\d+)+)");
+        const auto match = versionRx.match(tag);
+        if (!match.hasMatch()) {
+            QMessageBox::warning(this, tr("Проверка обновлений"), tr("Не удалось определить версию в ответе сервера."));
+            return;
+        }
+        const auto latest = QVersionNumber::fromString(match.captured(1));
+        const auto current = QVersionNumber::fromString(BuildConfig.versionString());
+        if (latest > current) {
+            QMessageBox box(QMessageBox::Information, tr("Доступно обновление"),
+                            tr("Доступна новая версия %1 (у вас %2).").arg(name, BuildConfig.printableVersionString()),
+                            QMessageBox::NoButton, this);
+            box.setTextInteractionFlags(Qt::TextSelectableByMouse);
+            QAbstractButton* openButton = nullptr;
+            if (!htmlUrl.isEmpty()) {
+                openButton = box.addButton(tr("Открыть страницу загрузки"), QMessageBox::AcceptRole);
+            }
+            box.addButton(QMessageBox::Close);
+            box.exec();
+            if (openButton && box.clickedButton() == openButton) {
+                DesktopServices::openUrl(QUrl(htmlUrl));
+            }
+        } else {
+            QMessageBox::information(this, tr("Проверка обновлений"),
+                                     tr("У вас последняя версия (%1).").arg(BuildConfig.printableVersionString()));
+        }
+    });
 }
 
 void MainWindow::on_actionSettings_triggered()

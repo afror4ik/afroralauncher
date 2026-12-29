@@ -103,6 +103,23 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QLabel" name="updateCheckURLLabel">
+            <property name="text">
+             <string>Ссылка проверки обновлений (JSON GitHub API):</string>
+            </property>
+            <property name="buddy">
+             <cstring>updateCheckURL</cstring>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLineEdit" name="updateCheckURL">
+            <property name="placeholderText">
+             <string>https://api.github.com/repos/.../releases/latest</string>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

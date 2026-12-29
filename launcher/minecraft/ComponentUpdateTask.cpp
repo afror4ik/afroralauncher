@@ -135,7 +135,7 @@ static LoadResult loadComponent(ComponentPtr component, Task::Ptr& loadTask, Net
             loadTask->start();
             if (netmode == Net::Mode::Online)
                 result = LoadResult::RequiresRemote;
-            else if (metaVersion->isLoaded())
+            else if (metaVersion->isLoaded() || metaVersion->status() == Meta::BaseEntity::LoadStatus::Local)
                 result = LoadResult::LoadedLocal;
             else
                 result = LoadResult::Failed;
