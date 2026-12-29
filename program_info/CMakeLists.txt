@@ -12,7 +12,7 @@ set(Launcher_CommonName "AfroraLauncher")
 set(Launcher_DisplayName "Afrora Launcher")
 set(Launcher_AppID "io.github.afrora.launcher")
 set(Launcher_Domain "afrora.launcher")
-set(Launcher_Git "https://github.com/ElyPrismLauncher/Launcher")
+set(Launcher_Git "https://github.com/afror4ik/afroralauncher")
 
 set(Launcher_Name "${Launcher_CommonName}" PARENT_SCOPE)
 set(Launcher_DisplayName "${Launcher_DisplayName}" PARENT_SCOPE)

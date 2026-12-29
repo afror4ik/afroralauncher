@@ -930,7 +930,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("FallbackMRBlockedMods", true);
         m_settings->registerSetting("UseDownloadMirrors", true);
-        m_settings->registerSetting("UpdateCheckURL", QString("https://api.github.com/repos/ElyPrismLauncher/Launcher/releases/latest"));
+        m_settings->registerSetting("UpdateCheckURL", QString("https://api.github.com/repos/afror4ik/afroralauncher/releases/latest"));
         m_settings->registerSetting("ModrinthToken", "");
         m_settings->registerSetting("UserAgentOverride", "");
 

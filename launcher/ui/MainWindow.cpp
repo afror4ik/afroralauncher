@@ -1523,6 +1523,11 @@ void MainWindow::checkForUpdates()
         reply->deleteLater();
 
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status == 404) {
+            QMessageBox::information(this, tr("Проверка обновлений"),
+                                     tr("Опубликованных обновлений пока нет (у вас %1).").arg(BuildConfig.printableVersionString()));
+            return;
+        }
         if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
             QMessageBox::warning(this, tr("Проверка обновлений"),
                                  tr("Не удалось проверить обновления: %1 (HTTP %2)").arg(reply->errorString()).arg(status));
