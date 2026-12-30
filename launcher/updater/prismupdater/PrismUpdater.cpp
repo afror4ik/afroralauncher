@@ -1028,13 +1028,13 @@ void PrismUpdaterApp::backupAppDir()
     if (fileList.isEmpty()) {
         // best guess
         if (BuildConfig.BUILD_ARTIFACT.toLower().contains("linux")) {
-            fileList.append({ "ElyPrismLauncher", "bin", "share", "lib" });
+            fileList.append({ "AfroraLauncher", "bin", "share", "lib" });
         } else {  // windows by process of elimination
             fileList.append({
                 "jars",
-                "elyprismlauncher.exe",
-                "elyprismlauncher_filelink.exe",
-                "elyprismlauncher_updater.exe",
+                "afroralauncher.exe",
+                "afroralauncher_filelink.exe",
+                "afroralauncher_updater.exe",
                 "qtlogging.ini",
                 "imageformats",
                 "iconengines",
