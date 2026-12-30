@@ -47,8 +47,6 @@
 #include "ui/widgets/PageContainer.h"
 
 #include "InstancePageProvider.h"
-#include "minecraft/MinecraftLoadAndCheck.h"
-#include "tasks/SequentialTask.h"
 #include "ui/dialogs/BackupDialog.h"
 #include "ui/dialogs/InstanceStatsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -112,11 +110,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         btnRepair->setToolTip(tr("Проверить и докачать недостающие библиотеки, ресурсы и файлы версии"));
         horizontalLayout->addWidget(btnRepair);
         connect(btnRepair, &QPushButton::clicked, this, [this] {
-            auto task = makeShared<SequentialTask>(tr("Починка экземпляра %1").arg(m_instance->name()));
-            task->addTask(makeShared<MinecraftLoadAndCheck>(m_instance, Net::Mode::Online));
-            for (auto& updateTask : m_instance->createUpdateTask()) {
-                task->addTask(updateTask);
-            }
+            auto task = m_instance->createRepairTask();
             connect(task.get(), &Task::failed, this, [this](const QString& error) {
                 QMessageBox::critical(this, tr("Ошибка починки"), error);
             });

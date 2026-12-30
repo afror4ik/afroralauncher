@@ -11,6 +11,7 @@
 #pragma once
 
 #include <QDialog>
+#include <functional>
 
 class MinecraftInstance;
 
@@ -18,5 +19,5 @@ class CrashReportDialog : public QDialog {
     Q_OBJECT
 
    public:
-    explicit CrashReportDialog(MinecraftInstance* instance, QWidget* parent = nullptr);
+    explicit CrashReportDialog(MinecraftInstance* instance, QWidget* parent = nullptr, std::function<void()> onRepair = {});
 };

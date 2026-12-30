@@ -1587,7 +1587,8 @@ bool Application::launch(MinecraftInstance* instance,
                          LaunchMode mode,
                          MinecraftTarget::Ptr targetToJoin,
                          MinecraftAccountPtr accountToUse,
-                         const QString& offlineName)
+                         const QString& offlineName,
+                         bool allowAutoRepair)
 {
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
@@ -1605,6 +1606,7 @@ bool Application::launch(MinecraftInstance* instance,
         controller->setTargetToJoin(std::move(targetToJoin));
         controller->setAccountToUse(std::move(accountToUse));
         controller->setOfflineName(offlineName);
+        controller->setAutoRepairAllowed(allowAutoRepair);
         if (instance->window() != nullptr) {
             controller->setParentWidget(instance->window());
         } else if (m_mainWindow != nullptr) {

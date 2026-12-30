@@ -91,6 +91,7 @@
 #include "AssetsUtils.h"
 #include "MinecraftLoadAndCheck.h"
 #include "PackProfile.h"
+#include "tasks/SequentialTask.h"
 
 #include "tools/BaseProfiler.h"
 
@@ -1162,6 +1163,16 @@ QList<LaunchStep::Ptr> MinecraftInstance::createUpdateTask()
         // assets update
         makeShared<AssetUpdateTask>(this),
     };
+}
+
+Task::Ptr MinecraftInstance::createRepairTask()
+{
+    auto task = makeShared<SequentialTask>(tr("Починка экземпляра %1").arg(name()));
+    task->addTask(makeShared<MinecraftLoadAndCheck>(this, Net::Mode::Online));
+    for (auto& updateTask : createUpdateTask()) {
+        task->addTask(updateTask);
+    }
+    return task;
 }
 
 LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin)

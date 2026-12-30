@@ -184,7 +184,7 @@ CrashSummary analyzeCrash(MinecraftInstance* instance)
 }
 }  // namespace
 
-CrashReportDialog::CrashReportDialog(MinecraftInstance* instance, QWidget* parent) : QDialog(parent)
+CrashReportDialog::CrashReportDialog(MinecraftInstance* instance, QWidget* parent, std::function<void()> onRepair) : QDialog(parent)
 {
     setObjectName("CrashReportDialog");
     setWindowTitle(tr("Игра завершилась с ошибкой — %1").arg(instance->name()));
@@ -230,14 +230,27 @@ CrashReportDialog::CrashReportDialog(MinecraftInstance* instance, QWidget* paren
     auto* reportsButton = new QPushButton(tr("Открыть crash-reports"), this);
     auto* folderButton = new QPushButton(tr("Папка экземпляра"), this);
     auto* closeButton = new QPushButton(tr("Закрыть"), this);
+    QPushButton* repairButton = nullptr;
+    if (onRepair) {
+        repairButton = new QPushButton(tr("Починить и запустить"), this);
+    }
     buttons->addWidget(logButton);
     buttons->addWidget(reportsButton);
     buttons->addWidget(folderButton);
     buttons->addStretch(1);
+    if (repairButton) {
+        buttons->addWidget(repairButton);
+    }
     buttons->addWidget(closeButton);
     layout->addLayout(buttons);
 
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    if (repairButton) {
+        connect(repairButton, &QPushButton::clicked, this, [this, onRepair = std::move(onRepair)] {
+            accept();
+            onRepair();
+        });
+    }
     connect(logButton, &QPushButton::clicked, this, [summary] {
         if (!summary.logFile.isEmpty()) {
             DesktopServices::openPath(summary.logFile);

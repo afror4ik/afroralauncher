@@ -57,6 +57,7 @@
 #include <QCoreApplication>
 #include <QInputDialog>
 #include <QList>
+#include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
 #include <QTimer>
@@ -68,6 +69,42 @@
 #include "tasks/Task.h"
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/ElyLoginDialog.h"
+
+namespace {
+QString autoRepairHint(const QString& reason)
+{
+    const QString lower = reason.toLower();
+    if (lower.contains("java"))
+        return QCoreApplication::translate("LaunchController", "Похоже, проблема с Java. Починить экземпляр и запустить снова?");
+    if (lower.contains("librar") || lower.contains("библиотек"))
+        return QCoreApplication::translate("LaunchController", "Похоже, не хватает библиотек. Починить и запустить?");
+    if (lower.contains("asset") || lower.contains("resource") || lower.contains("ресурс"))
+        return QCoreApplication::translate("LaunchController", "Похоже, не хватает ресурсов игры. Починить и запустить?");
+    if (lower.contains("profile") || lower.contains("metadata") || lower.contains("component") || lower.contains("version") ||
+        lower.contains("профил") || lower.contains("метаданн") || lower.contains("компонент") || lower.contains("верси"))
+        return QCoreApplication::translate("LaunchController", "Похоже, файлы версии повреждены или устарели. Починить и запустить?");
+    return {};
+}
+
+void repairAndRelaunch(MinecraftInstance* instance,
+                       QWidget* parent,
+                       LaunchMode mode,
+                       MinecraftTarget::Ptr targetToJoin,
+                       MinecraftAccountPtr account,
+                       const QString& offlineName)
+{
+    QPointer<MinecraftInstance> instanceGuard(instance);
+    QPointer<QWidget> parentGuard(parent);
+    auto task = instance->createRepairTask();
+    QObject::connect(task.get(), &Task::failed, task.get(), [parentGuard](const QString& error) {
+        QMessageBox::critical(parentGuard.data(), QCoreApplication::translate("LaunchController", "Ошибка починки"), error);
+    });
+    ProgressDialog dialog(parentGuard.data());
+    if (dialog.execWithTask(task.get()) != QDialog::Accepted || !instanceGuard)
+        return;
+    APPLICATION->launch(instanceGuard.data(), mode, targetToJoin, account, offlineName, false);
+}
+}  // namespace
 
 LaunchController::LaunchController() = default;
 
@@ -506,19 +543,45 @@ void LaunchController::onSucceeded()
 void LaunchController::onFailed(QString reason)
 {
     const bool gameCrashed = reason == QCoreApplication::translate("LauncherPartLaunch", "Game crashed.");
+    const bool allowAutoRepair = m_autoRepairAllowed;
+    const QString repairHint = gameCrashed ? QString() : autoRepairHint(reason);
+    const auto launchMode = m_wantedLaunchMode;
+    const auto targetToJoin = m_targetToJoin;
+    const auto account = m_accountToUse;
+    const auto offlineName = m_offlineName;
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }
     emitFailed(std::move(reason));
+    QPointer<MinecraftInstance> instance(m_instance);
+    QPointer<QWidget> parent(m_parentWidget);
     if (gameCrashed) {
-        QPointer<MinecraftInstance> instance(m_instance);
-        QPointer<QWidget> parent(m_parentWidget);
-        QTimer::singleShot(0, APPLICATION, [instance, parent] {
+        QTimer::singleShot(0, APPLICATION, [instance, parent, launchMode, targetToJoin, account, offlineName] {
             if (!instance) {
                 return;
             }
-            CrashReportDialog dialog(instance, parent);
+            CrashReportDialog dialog(instance, parent, [instance, parent, launchMode, targetToJoin, account, offlineName] {
+                if (instance) {
+                    repairAndRelaunch(instance, parent, launchMode, targetToJoin, account, offlineName);
+                }
+            });
             dialog.exec();
+        });
+    } else if (allowAutoRepair && !repairHint.isEmpty()) {
+        QTimer::singleShot(0, APPLICATION, [instance, parent, launchMode, targetToJoin, account, offlineName, repairHint] {
+            if (!instance) {
+                return;
+            }
+            QMessageBox box(QMessageBox::Question, QCoreApplication::translate("LaunchController", "Ошибка запуска"), repairHint,
+                            QMessageBox::NoButton, parent);
+            auto* repairButton =
+                box.addButton(QCoreApplication::translate("LaunchController", "Починить и запустить"), QMessageBox::AcceptRole);
+            box.addButton(QMessageBox::Close);
+            box.setDefaultButton(repairButton);
+            box.exec();
+            if (box.clickedButton() == repairButton) {
+                repairAndRelaunch(instance, parent, launchMode, targetToJoin, account, offlineName);
+            }
         });
     }
 }
